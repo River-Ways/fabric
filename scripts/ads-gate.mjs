@@ -288,10 +288,13 @@ async function edgeFunctionChecks() {
         },
         signal: AbortSignal.timeout(15000),
       })
-      if (response.status === 404 || response.status >= 500) {
-        fail(3, `fn-${name}`, `${name} OPTIONS endpoint`, `OPTIONS HTTP ${response.status}`)
+      const allowOrigin = response.headers.get('access-control-allow-origin')
+      if (response.status < 200 || response.status >= 300) {
+        fail(3, \`fn-\${name}\`, \`\${name} OPTIONS endpoint\`, \`Unexpected OPTIONS HTTP \${response.status}\`)
+      } else if (allowOrigin !== '*' && allowOrigin !== 'https://app.avenize.com') {
+        fail(3, \`fn-\${name}\`, \`\${name} OPTIONS endpoint\`, 'Expected CORS allow-origin header is missing')
       } else {
-        pass(3, `fn-${name}`, `${name} OPTIONS endpoint`, `OPTIONS HTTP ${response.status} (deployment only, not behaviour)`)
+        pass(3, \`fn-\${name}\`, \`\${name} OPTIONS endpoint\`, \`OPTIONS HTTP \${response.status}; CORS origin accepted (preflight only, not behaviour)\`)
       }
     } catch (error) {
       notTested(3, `fn-${name}`, `${name} OPTIONS endpoint`, safeErrorCode(error))
@@ -303,15 +306,25 @@ async function edgeFunctionChecks() {
 const contactSource = await readText('src/pages/Contact.tsx')
 const leadCaptureSource = await readText('src/pages/LeadCapture.tsx')
 const leadEdgeSource = await readText('supabase/functions/platform-lead-capture/index.ts')
+const leadFailureVisible = Boolean(
+  leadCaptureSource &&
+  /if\s*\(submitError\s*\|\|\s*result\?\.ok\s*!==\s*true\)/.test(leadCaptureSource) &&
+  /setError\s*\(/.test(leadCaptureSource)
+)
+const leadInsertFailureVisible = Boolean(
+  leadEdgeSource &&
+  /if\s*\(insertError\s*\|\|\s*!lead\)[\s\S]*?lead_save_failed/.test(leadEdgeSource)
+)
 if (
   contactSource && /LeadCapture/.test(contactSource) &&
   leadCaptureSource && /<form\s+onSubmit=\{handleSubmit\}/.test(leadCaptureSource) &&
   /functions\.invoke\(['"]platform-lead-capture['"]/.test(leadCaptureSource) &&
-  leadEdgeSource && /consume_platform_lead_rate_limit/.test(leadEdgeSource)
+  leadEdgeSource && /consume_platform_lead_rate_limit/.test(leadEdgeSource) &&
+  leadFailureVisible && leadInsertFailureVisible
 ) {
-  pass(1, 'contact-form-source', 'Contact form persists through the protected lead-capture endpoint')
+  pass(1, 'contact-form-source', 'Contact form persists through the protected lead-capture endpoint and reports failures')
 } else {
-  fail(1, 'contact-form-source', 'Contact form persists through the protected lead-capture endpoint', 'Contact page, form handler, or protected Edge Function contract is missing')
+  fail(1, 'contact-form-source', 'Contact form persists through the protected lead-capture endpoint and reports failures', 'Contact page, submit handler, protected endpoint, or visible failure path is missing')
 }
 await manual(1, 'lead-phone', 'A lead sent from a phone appears in Riverways Admin with its source')
 await manual(1, 'lead-failure', 'A failed lead submission shows an error and retains the entered details')
