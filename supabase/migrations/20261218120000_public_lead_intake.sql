@@ -310,7 +310,7 @@ BEGIN
       -- enumerate, so the digest is reversible by anyone holding it.
       v_ip_key := NULLIF(current_setting('app.settings.ip_hash_key', TRUE), '');
       IF v_ip_key IS NOT NULL THEN
-        v_ip_hash := ENCODE(HMAC(v_ip, v_ip_key, 'sha256'), 'hex');
+        v_ip_hash := ENCODE(extensions.hmac(v_ip, v_ip_key, 'sha256'), 'hex');
       ELSE
         v_ip_hash := MD5(v_ip);
       END IF;
