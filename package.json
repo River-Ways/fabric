@@ -48,6 +48,7 @@
     "avenize:store-readiness": "node scripts/store-readiness.mjs",
     "avenize:redesign:check": "node scripts/check_redesign_closeout.mjs",
     "verify:cloudflare-build": "node scripts/verify-cloudflare-build.mjs",
+    "verify:vercel-build": "node scripts/verify-vercel-build.mjs",
     "verify:migrations": "python3 scripts/check_migration_apply.py",
     "verify:cloudflare-config": "node scripts/verify-cloudflare-production.mjs",
     "avenize:localization:gate": "node scripts/localization-catalog-gate.mjs",
@@ -69,7 +70,8 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "preview": "vite preview"
   },
   "homepage": "https://avenize.com",
   "overrides": {
@@ -115,7 +117,6 @@
     "oxlint": "^1.86.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~7.0.2",
-    "vercel": "^62.1.0",
     "vite": "^8.3.2",
     "vitest": "^5.0.3"
   }
