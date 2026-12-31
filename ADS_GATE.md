@@ -78,5 +78,5 @@ Manual evidence IDs are listed in `ads-gate-evidence.example.json`. The gate scr
 - No service-role key is accepted or needed.
 - The production script does not write business data, create payments, change configuration, or deploy.
 - A successful OPTIONS response proves the Edge Function endpoint is deployed and responds to preflight; it does not certify its business behaviour. The manual visible-button and journey evidence remains required.
-- The current alert destination is the in-app Riverways Admin Alerts view. External email/SMS paging is not part of this six-criterion contract.
+- Alert evidence must show that the alert actually arrives; an accepted request or queued event alone is not proof.
 - A preview deployment, a passing local test, or an implementation commit is not production certification.
