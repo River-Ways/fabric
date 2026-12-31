@@ -420,6 +420,25 @@ select count(*) as payment_incidents
    and status in ('open', 'investigating') \gset
 select pg_temp.assert((:'payment_incidents')::int >= 1, 'failed payment opens a platform incident');
 
+-- The Riverways Admin Errors/Alerts tab is the authorised alert destination.
+set role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, false);
+select (public.riverways_error_center()->>'authorized') as bob_alert_access \gset
+reset role;
+select pg_temp.assert(:'bob_alert_access' = 'false', 'non-admin cannot read the platform alert feed');
+
+set role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'role', 'authenticated')::text, false);
+select (public.riverways_error_center()->>'authorized') as alice_alert_access \gset
+select (public.riverways_error_center()->'recent_errors'->0 ? 'message') as alert_has_message \gset
+select (public.riverways_error_center()->'recent_errors'->0 ? 'business_id') as alert_has_business_id \gset
+select (public.riverways_error_center()->'recent_errors'->0 ? 'source_detail') as alert_has_source \gset
+reset role;
+select pg_temp.assert(:'alice_alert_access' = 'true', 'Riverways admin can read the Ops alert feed');
+select pg_temp.assert(:'alert_has_message' = 'false', 'Ops alert feed does not expose raw error messages');
+select pg_temp.assert(:'alert_has_business_id' = 'false', 'Ops alert feed does not expose tenant identifiers');
+select pg_temp.assert(:'alert_has_source' = 'true', 'Ops alert feed preserves source attribution');
+
 -- The evaluator must remain scheduled when pg_cron is installed.
 select CASE WHEN to_regclass('cron.job') IS NULL THEN 1
             ELSE (select count(*) from cron.job where jobname = 'avenize-platform-alerts')
