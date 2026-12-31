@@ -42,7 +42,7 @@ describe('public lead capture', () => {
   it('does not claim success before the write is confirmed', () => {
     const fn = page.slice(page.indexOf('const handleSubmit'), page.indexOf('if (submitted)'))
     expect(fn).toMatch(/if \(rpcError\)/)
-    expect(fn).toMatch(/result\.ok === false/)
+    expect(fn).toMatch(/result\.ok !== true/)
     // Every error branch returns before the success state is set.
     const firstReturn = fn.indexOf('return')
     expect(firstReturn).toBeGreaterThan(-1)
