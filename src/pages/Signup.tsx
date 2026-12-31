@@ -108,6 +108,13 @@ export default function Signup() {
       },
     })
     if (signUpError) {
+      if (signUpError.status === 429 || signUpError.status >= 500) {
+        void supabase.functions.invoke('platform-auth-failure', { body: { event_type: 'signup_failed' } })
+          .then(({ error: reportError }) => {
+            if (reportError) console.warn('Signup failure alert could not be delivered', reportError)
+          })
+          .catch(() => {})
+      }
       const message = signUpError.message || 'Could not create the account. Please try again.'
       setError(message); setLoading(false); return
     }
