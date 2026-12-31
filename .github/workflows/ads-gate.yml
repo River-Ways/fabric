@@ -36,8 +36,8 @@ jobs:
       - name: Run six-criterion production gate
         run: node scripts/ads-gate.mjs
         env:
-          GATE_SUPABASE_URL: ${{ secrets.GATE_SUPABASE_URL }}
-          GATE_SUPABASE_ANON_KEY: ${{ secrets.GATE_SUPABASE_ANON_KEY }}
+          GATE_SUPABASE_URL: ${{ secrets.GATE_SUPABASE_URL || vars.GATE_SUPABASE_URL || secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL }}
+          GATE_SUPABASE_ANON_KEY: ${{ secrets.GATE_SUPABASE_ANON_KEY || vars.GATE_SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY }}
           GATE_A_EMAIL: ${{ secrets.GATE_A_EMAIL }}
           GATE_A_PASSWORD: ${{ secrets.GATE_A_PASSWORD }}
           GATE_B_EMAIL: ${{ secrets.GATE_B_EMAIL }}
