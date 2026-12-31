@@ -118,16 +118,16 @@ def _live_converged() -> tuple[bool, str]:
     """
     import subprocess
 
-    env = {
-        **{k: v for k, v in __import__("os").environ.items()},
-    }
+    probe_script = Path(__file__).resolve().with_name("probe_convergence_state.py")
+    if not probe_script.is_file():
+        return False, "probe_convergence_state.py is missing beside the validator"
     try:
         proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
+            [sys.executable, str(probe_script)],
             capture_output=True,
             text=True,
             timeout=300,
-            env=env,
+            shell=False,
         )
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
