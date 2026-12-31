@@ -48,6 +48,11 @@ describe('Ads Gate failure visibility', () => {
     expect(riverwaysActivity).toMatch(/if \(error\) throw error/)
     expect(failureAlerts).toMatch(/CREATE OR REPLACE FUNCTION public\.riverways_error_center\(\)/)
     expect(failureAlerts).toMatch(/is_riverways_admin\(\)/)
+    const safeErrorCenter = failureAlerts.slice(failureAlerts.indexOf('CREATE OR REPLACE FUNCTION public.riverways_error_center()'))
+    expect(safeErrorCenter).toMatch(/source_detail ~/)
+    expect(safeErrorCenter).not.toMatch(/message|business_id|affected_business_ids/)
+    const overview = failureAlerts.slice(failureAlerts.indexOf('CREATE OR REPLACE FUNCTION public.riverways_admin_overview()'), failureAlerts.indexOf('CREATE OR REPLACE FUNCTION public.riverways_error_center()'))
+    expect(overview).not.toMatch(/recent_errors|message|business_id/)
   })
 })
 
