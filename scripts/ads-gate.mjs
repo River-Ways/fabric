@@ -215,7 +215,7 @@ async function productionSecurityChecks() {
         else pass(2, `B-seed-${table}`, `Business B has a test ${table} record`, `Count ${seeded.count}`)
       }
 
-      for (const table of ['contacts', 'deals', 'invoices', 'products', 'transactions', 'staff']) {
+      for (const table of ['contacts', 'deals', 'invoices', 'leads', 'products', 'transactions', 'staff']) {
         const probe = await a.from(table).select('id').eq('business_id', staffB.business_id).limit(10)
         if (probe.error) fail(2, `isolation-${table}-auto`, `Business A cannot read business B ${table}`, safeErrorCode(probe.error))
         else if ((probe.data ?? []).length > 0) fail(2, `isolation-${table}-auto`, `Business A cannot read business B ${table}`, `Leaked ${probe.data.length} row(s)`)
@@ -224,7 +224,7 @@ async function productionSecurityChecks() {
     } else {
       notTested(2, 'business-separation', 'A and B are different businesses', 'Both staff memberships must resolve')
       for (const table of ['contacts', 'deals', 'invoices']) notTested(2, `B-seed-${table}`, `Business B has a test ${table} record`, 'Business B staff membership is unavailable')
-      for (const table of ['contacts', 'deals', 'invoices', 'products', 'transactions', 'staff']) notTested(2, `isolation-${table}-auto`, `Business A cannot read business B ${table}`, 'Both staff memberships must resolve')
+      for (const table of ['contacts', 'deals', 'invoices', 'leads', 'products', 'transactions', 'staff']) notTested(2, `isolation-${table}-auto`, `Business A cannot read business B ${table}`, 'Both staff memberships must resolve')
     }
 
     if (!loginA.error) {
