@@ -1,0 +1,12 @@
+{
+  "automation": "C",
+  "task": "migration-rehearsal",
+  "issue": 819,
+  "candidate_sha": "c83d2b8a4a4810a4b5960c492a501f7a9de294ab",
+  "claimed_at": "2026-12-31T07:02:49Z",
+  "released_at": "2026-12-31T07:15:29.284716+00:00",
+  "status": "blocked",
+  "verdict": "NOT_CERTIFIED",
+  "terminal": true,
+  "note": "Released as blocked, never left in_progress. Two P0 blockers are open (replay non-idempotent, unguarded authenticated SECURITY DEFINER RPC after replay); neither can be fixed from this automation's authority."
+}

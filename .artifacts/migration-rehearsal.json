@@ -1,0 +1,164 @@
+{
+  "automation": "C - database and migration safety rehearsal",
+  "repository": "akinsify00511-cpu/fabric (redirects to River-Ways/fabric)",
+  "candidate_sha": "c83d2b8a4a4810a4b5960c492a501f7a9de294ab",
+  "run_started_utc": "2026-12-31T07:02:49Z",
+  "verdict": "NOT_CERTIFIED",
+  "certification_claimed": false,
+  "reason_not_certified": "Replay (idempotency) fails 93/469 and leaves an authenticated-callable SECURITY DEFINER RPC, public.intelligence_capacity(uuid), without a membership guard. The chain applies from scratch but the database produced by a second pass is not the database the first pass produces, and its closure migration explicitly forbids that state.",
+  "production_contact": "none",
+  "production_credentials_read": [],
+  "migrations_edited": false,
+  "approved_plan_edited": false,
+  "disposable_database": {
+    "engine": "postgres:15 container",
+    "server_version": "# transcribed 2026-12-31 from the disposable container (destroyed at end of run)\nPostgreSQL 15.20 (Debian 15.20-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "provisioned": true,
+    "destroyed_at_end": true
+  },
+  "chain": {
+    "migration_count": 469,
+    "shim": {
+      "file": "tests/database/ci_shim.sql",
+      "exit_code": 0
+    },
+    "apply_command": "python3 scripts/check_migration_apply.py",
+    "apply_exit_code": 0,
+    "applied_cleanly": "469/469",
+    "result": "PASS"
+  },
+  "idempotency_replay": {
+    "command": "sequential psql -v ON_ERROR_STOP=1 -f <migration> for every file in sorted order, second pass on the same database",
+    "exit_code": 0,
+    "note": "shell exit 0; per-file failures counted, not swallowed",
+    "files_pass": 376,
+    "files_fail": 93,
+    "categories": {
+      "already exists": 88,
+      "psql:20260818260000_profitability_decomposition.sql:460: ERROR:  function name \"": 1,
+      "cannot change return type of existing function": 3,
+      "tenant rpc closure self-check failed": 1
+    },
+    "result": "FAIL",
+    "data_effect": {
+      "public_tables_measured": 550,
+      "tables_with_row_delta": 2,
+      "tables_losing_rows": 0,
+      "commercial_prices": "7 -> 14",
+      "email_templates": "3 -> 6",
+      "interpretation": "duplicated seeding on replay, no row loss"
+    }
+  },
+  "security_regression_after_replay": {
+    "result": "FAIL",
+    "closure_migration": "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+    "assertion": "authenticated-callable SECURITY DEFINER function accepting p_business_id with no membership predicate",
+    "offending_function": "public.intelligence_capacity(p_business_id uuid)",
+    "first_unguarded_definition": "supabase/migrations/20260101000006_applied_intelligence.sql:122 (CREATE OR REPLACE), GRANT EXECUTE ... TO authenticated at :255",
+    "guarded_redefinition": "supabase/migrations/zz_rpc_role_authorization_closure.sql:1672",
+    "mechanism": "On replay zz_rpc_role_authorization_closure.sql aborts at :1520 (get_subscription_invoices(uuid): cannot change return type of existing function), so its guarded intelligence_capacity redefinition at :1672 never runs; the early unguarded definition survives and stays authenticated-executable.",
+    "impact": "any authenticated caller can pass another tenant's business_id and read that business's staff load (staff_id, open task/ticket counts, variance label)",
+    "mechanism_confidence": "TEST-CONFIRMED state, SOURCE-CONFIRMED references, INFERRED causal ordering"
+  },
+  "missing_object_baseline": {
+    "result": "BLOCKED (live rehearsal not re-run this session for the shadowed-column fixture)",
+    "static_proxy": "reviewed set re-declares comment_attachments, demand_activity, lead_requests, sales_orders with CREATE TABLE IF NOT EXISTS; the pattern is a silent no-op on an existing table",
+    "prior_run_evidence": "2026-12-23 reproduced the silent no-op live on public.comment_attachments",
+    "class": "SOURCE-CONFIRMED static / UNRESOLVED live"
+  },
+  "prerequisites_and_privileges": {
+    "result": "PASS (live)",
+    "roles": "anon/authenticated/service_role created by tests/database/ci_shim.sql, not by any migration",
+    "pgcrypto": "present",
+    "pg_cron_pg_net_postgis": "absent on stock postgres:15, wrapped in DO ... EXCEPTION guards, so the apply is green while dependent features stay inert",
+    "class": "TEST-CONFIRMED"
+  },
+  "scope_match": {
+    "command": "python3 scripts/validate_convergence_plan.py",
+    "exit_code": 0,
+    "reviewed_entries": 13,
+    "order_matches_approved": true,
+    "sha256_matches_approved": true,
+    "result": "PASS",
+    "class": "TEST-CONFIRMED"
+  },
+  "negative_controls": {
+    "guard_suite": "bash scripts/test_convergence_guards.sh -> 21 passed / 0 failed, exit 0",
+    "independent_fixtures": "10/10, bracketed by positive controls before and after",
+    "fixtures": {
+      "positive_before": 0,
+      "reorder": 5,
+      "drop_entry": 5,
+      "append_unapproved": 5,
+      "mutate_on_disk_migration": 8,
+      "delete_named_migration": 7,
+      "mutate_approved_sha256": 8,
+      "unparseable_plan": 2,
+      "no_reviewed_set": 3,
+      "positive_after": 0
+    },
+    "result": "PASS",
+    "class": "TEST-CONFIRMED",
+    "fixture_isolation": "disposable REPO_ROOT with copies of the 13 reviewed migrations; the real tree, real plan and approved snapshot were never mutated"
+  },
+  "database_sql_suites": {
+    "result": "BLOCKED",
+    "reason": "tests/database/*.sql suites are out of scope for this rehearsal per the run contract"
+  },
+  "ci_wiring": {
+    "result": "FAIL",
+    "detail": "scripts/validate_convergence_plan.py and scripts/apply_convergence_plan.sh appear in .github/workflows/schema-drift.yml only as paths: filters; scripts/test_convergence_guards.sh appears in no workflow. scripts/check_migration_apply.py is a run: step at .github/workflows/ci.yml:244 but that job needs a hosted runner and Actions cannot allocate runners on this account (runner_id=0, zero steps = infrastructure BLOCKED).",
+    "class": "SOURCE-CONFIRMED"
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "severity": "P0",
+      "class": "TEST-CONFIRMED",
+      "summary": "Replay not idempotent: 93/469 files fail on a second pass (88 already exists, 3 cannot change return type, 1 tenant RPC closure self-check, 1 other); commercial_prices and email_templates duplicate their seed rows. Fixing it means editing migrations, which is outside this automation's authority."
+    },
+    {
+      "id": "B2",
+      "severity": "P0",
+      "class": "TEST-CONFIRMED",
+      "summary": "After replay, public.intelligence_capacity(uuid) is SECURITY DEFINER, executable by authenticated, and has no membership guard. Cross-tenant read of staff workload. Not repaired here."
+    },
+    {
+      "id": "B3",
+      "severity": "P1",
+      "class": "SOURCE-CONFIRMED",
+      "summary": "The convergence scope validator and the guard suite are not run: steps in any workflow, so a drifted reviewed set would not block a PR. Open fix: PR #808."
+    },
+    {
+      "id": "B4",
+      "severity": "P2",
+      "class": "UNRESOLVED",
+      "summary": "tests/database/*.sql suites were not run (out of scope per the run contract)."
+    }
+  ],
+  "tool_versions": {
+    "python": "Python 3.13.15",
+    "docker": "Docker version 29.10.2, build 57d3ebd",
+    "bash": "GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)",
+    "psql_client": "proxied into the postgres:15 container (host has no psql binary)"
+  },
+  "input_hashes": {
+    "convergence_plan.json": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "convergence_plan.approved.json": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43",
+    "tests/database/ci_shim.sql": "ad4b2e06b1321247ee955d1d7c0bd91fd626c7fc5a0df2622bf5993f3f1a7cec",
+    "scripts/check_migration_apply.py": "a7dab1be1a693f1153017b090e67727aac1cefe59f13cc760b0e99c28f11fdb8",
+    "scripts/validate_convergence_plan.py": "f427727b31fe0cc7d657f3bfb1f8ad2b10fb2706e3adb4934b77228653c052ee"
+  },
+  "evidence_files": [
+    ".artifacts/logs/shim_and_apply.log",
+    ".artifacts/logs/chain_apply.log",
+    ".artifacts/logs/replay.log",
+    ".artifacts/logs/replay_failures.tsv",
+    ".artifacts/logs/tenant_closure_offender.txt",
+    ".artifacts/logs/replay_rowcounts.txt",
+    ".artifacts/logs/db_version.txt",
+    ".artifacts/logs/scope_match.log",
+    ".artifacts/logs/guards.log",
+    ".artifacts/logs/negative_controls.log"
+  ]
+}
