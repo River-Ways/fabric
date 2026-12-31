@@ -15,9 +15,10 @@ contain, derived from the canonical sources:
 
 Outputs:
   supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
-      - seeds integrity_rules rows (one per contract object) so the DB-side
-        scanner (run_integrity_scan) checks the SAME contract server-side.
+  supabase/contract/integrity_seed.sql - a generated SQL artifact for review.
+      It is NOT a migration and is never applied automatically. If the database
+      seed must change, a reviewer creates a new forward-only migration after
+      checking the migration ledger; this generator never rewrites history.
 
 Classification (used by the verifier + the DB scanner):
   repairable=True            -> missing object may be restored by applying the
@@ -39,7 +40,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
+SEED_ARTIFACT = CONTRACT_DIR / "integrity_seed.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -406,7 +407,7 @@ def main():
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    SEED_ARTIFACT.write_text("\n".join(lines), encoding="utf-8")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "
