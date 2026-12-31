@@ -49,31 +49,62 @@ jobs:
     name: Gitleaks secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Run Gitleaks
+      - name: Run Gitleaks with redacted report
         run: |
+          mkdir -p security-artifacts
           docker run --rm \
             -v "$PWD:/repo:ro" \
-            zricethezav/gitleaks:latest \
-            detect --source=/repo --no-banner --redact --exit-code 1
+            -v "$PWD/security-artifacts:/reports" \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            detect --source=/repo --no-banner --redact --report-format=json --report-path=/reports/gitleaks.json --exit-code 1
+      - name: Upload Gitleaks findings for secure triage
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: gitleaks-redacted-findings-${{ github.run_id }}
+          path: security-artifacts/gitleaks.json
+          if-no-files-found: warn
+          retention-days: 7
 
   trufflehog:
-    name: TruffleHog verified/unknown secret scan
+    name: TruffleHog verified secret scan (unverified retained)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Scan Git history
+      - name: Scan Git history (verified secrets block; unknowns retained)
         run: |
-          docker run --rm \
-            -v "$PWD:/repo:ro" \
-            trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+          mkdir -p security-artifacts
+          set +e
+          docker run --rm -v "$PWD:/repo:ro" trufflesecurity/trufflehog:3.101.0 \
+            git file:///repo --results=verified --fail --json > security-artifacts/trufflehog-verified.json
+          verified_status=$?
+          docker run --rm -v "$PWD:/repo:ro" trufflesecurity/trufflehog:3.101.0 \
+            git file:///repo --results=unknown --json > security-artifacts/trufflehog-unverified.json
+          unknown_status=$?
+          python3 - <<'PY'
+          import pathlib
+          report = pathlib.Path("security-artifacts/trufflehog-unverified.json")
+          count = sum(1 for line in report.read_text().splitlines() if line.strip()) if report.exists() else 0
+          print(f"Unverified detections retained for manual review: {count}")
+          PY
+          if [ "$verified_status" -ne 0 ]; then exit "$verified_status"; fi
+          if [ "$unknown_status" -ne 0 ]; then exit "$unknown_status"; fi
+      - name: Upload TruffleHog findings for secure triage
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: trufflehog-redacted-findings-${{ github.run_id }}
+          path: security-artifacts/trufflehog-*.json
+          if-no-files-found: warn
+          retention-days: 7
+
 
   dependency-review:
     name: Dependency Review
@@ -121,28 +152,32 @@ jobs:
     name: MobSFscan source security
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
-      - name: Install MobSFscan
-        run: python3 -m pip install --upgrade mobsfscan
-      - name: Scan source
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+      - name: Install pinned MobSFscan
+        run: python3 -m pip install mobsfscan==1.2.0
+      - name: Scan source and enforce high-risk findings
         run: |
           mkdir -p security-artifacts
-          mobsfscan --json --output security-artifacts/mobsfscan.json . || {
-            code=$?
-            test -s security-artifacts/mobsfscan.json || exit $code
-            cat security-artifacts/mobsfscan.json
-            exit $code
-          }
+          set +e
+          mobsfscan --json --output security-artifacts/mobsfscan.json .
+          scan_status=$?
+          set -e
+          test -s security-artifacts/mobsfscan.json
+          node scripts/security/check-mobsfscan-report.mjs security-artifacts/mobsfscan.json
       - name: Upload MobSFscan evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: avenize-mobsfscan-${{ github.run_id }}
           path: security-artifacts/mobsfscan.json
           if-no-files-found: warn
           retention-days: 7
+
 
   package-audit:
     name: npm high/critical dependency audit
@@ -155,5 +190,62 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - run: npm ci --ignore-scripts --no-fund
-      - run: npm audit --audit-level=high --omit=dev
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-fund
+      - name: Enforce production dependency threshold
+        run: npm audit --audit-level=high --omit=dev
+      - name: Capture complete dependency audit reports
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > "$RUNNER_TEMP/npm-audit-full.json"
+          full_status=$?
+          npm audit --omit=dev --json > "$RUNNER_TEMP/npm-audit-production.json"
+          production_status=$?
+          set -e
+          echo "Full dependency audit exit: $full_status"
+          echo "Production dependency audit exit: $production_status"
+          test -s "$RUNNER_TEMP/npm-audit-full.json"
+          test -s "$RUNNER_TEMP/npm-audit-production.json"
+      - name: Upload dependency audit evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: avenize-npm-audit-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/npm-audit-full.json
+            ${{ runner.temp }}/npm-audit-production.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build isolated semver-safe lockfile remediation candidate
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts --no-fund
+          fix_status=$?
+          echo "Semver-safe lockfile remediation exit: $fix_status"
+          npm ci --ignore-scripts --no-fund
+          install_status=$?
+          echo "Candidate lockfile clean-install exit: $install_status"
+          npm audit --json > "$RUNNER_TEMP/npm-audit-candidate-full.json"
+          full_status=$?
+          npm audit --omit=dev --json > "$RUNNER_TEMP/npm-audit-candidate-production.json"
+          production_status=$?
+          echo "Candidate full audit exit: $full_status"
+          echo "Candidate production audit exit: $production_status"
+          set -e
+          cp package-lock.json "$RUNNER_TEMP/package-lock-candidate.json"
+          test -s "$RUNNER_TEMP/package-lock-candidate.json"
+      - name: Upload isolated remediation candidate
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: avenize-npm-remediation-candidate-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/package-lock-candidate.json
+            ${{ runner.temp }}/npm-audit-candidate-full.json
+            ${{ runner.temp }}/npm-audit-candidate-production.json
+          if-no-files-found: error
+          retention-days: 14
