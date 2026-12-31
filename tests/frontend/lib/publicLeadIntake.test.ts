@@ -90,6 +90,18 @@ describe('public lead intake migration', () => {
     expect(migration).toMatch(/public_lead_ip/)
   })
 
+  it('logs only fixed public signup/lead failure events with an IP rate limit', () => {
+    expect(migration).toMatch(/log_public_platform_failure/)
+    expect(migration).toMatch(/p_event NOT IN \('signup', 'lead_capture'\)/)
+    expect(migration).toMatch(/public_platform_failure/)
+    expect(migration).toMatch(/GRANT EXECUTE ON FUNCTION public\.log_public_platform_failure\(TEXT, UUID\) TO anon/)
+  })
+
+  it('reports unexpected lead submission transport failures to ops', () => {
+    expect(page).toMatch(/log_public_platform_failure/)
+    expect(page).toMatch(/p_event: 'lead_capture'/)
+  })
+
   it('uses the installed pgcrypto schema for keyed IP pseudonyms', () => {
     expect(migration).toMatch(/SET search_path = public, extensions, pg_temp[\s\S]*ENCODE\(HMAC\(v_ip, v_ip_key, 'sha256'\), 'hex'\)/)
   })
