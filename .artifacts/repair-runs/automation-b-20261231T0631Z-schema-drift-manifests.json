@@ -3,7 +3,7 @@
   "run_id": "automation-b-20261231T0631Z",
   "stage": "automation-b-autonomous-repair-loop",
   "timestamp_utc": "2026-12-31T06:31:14Z",
-  "wall_clock_end_utc": "2026-12-31T06:36:00Z",
+  "wall_clock_end_utc": "2026-12-31T06:35:37Z",
   "target": {
     "id": "schema-drift-constitution-manifests-stale",
     "queue_source": ".artifacts/engineering-queue-20261231.json",
@@ -90,7 +90,7 @@
       "phase": "sibling-steps",
       "command": "python3 scripts/governance/avenize_governance.py contracts",
       "exit_code": 1,
-      "output": "FAIL:supabase.contract.deterministic — PRE-EXISTING, not caused by this change. Proven by running the same command in a pristine `git worktree` of origin/main at the candidate SHA: baseline_contracts_exit=1 with the identical FAIL line. Owned by PR #989."
+      "output": "FAIL:supabase.contract.deterministic \u2014 PRE-EXISTING, not caused by this change. Proven by running the same command in a pristine `git worktree` of origin/main at the candidate SHA: baseline_contracts_exit=1 with the identical FAIL line. Owned by PR #989."
     }
   ],
   "coverage_direction": {
@@ -155,12 +155,18 @@
       "That the governance job will now be green on the PR once a runner executes it, from the local equality of the commands. Not a gate completion."
     ],
     "UNRESOLVED": [
-      "No CI runner has executed schema-drift.yml on head c1f01eba; a local pass is not a gate completion (prohibition 4/6).",
-      "Whether Schema Drift Check / the governance job is a REQUIRED status check (branch protection API has returned 403 in prior runs)."
+      "Whether Schema Drift Check / the governance job is a REQUIRED status check (branch-protection API has returned 403 in prior runs).",
+      "Whether the dead-ui failure at scripts/check_silent_catch.mjs is a real defect or stale local state: the scanner needs npm ci and was not run locally. It is not this PR's subject either way.",
+      "Whether the repositories' branch protection will treat this P0 gate as satisfied when #989 lands - must be re-checked, not assumed."
     ],
     "BLOCKED": [
       "Database-backed jobs (migration-test, postgres:15 suites): no PostgreSQL in this sandbox, and the charter forbids installing one. This PR touches no migration.",
       "Criterion 7 of #614 (exact-candidate review + isolated rehearsal) and every merge: human only."
+    ],
+    "RUNNER-CONFIRMED": [
+      "governance job step 4 'Verify governance registries are committed' succeeded on runner 1000155661 in run 52916619360 at head c1f01eba",
+      "governance job step 5 failed, step 6 skipped, so the job is honestly still red for a reason outside this PR's scope",
+      "contract-manifest and migration-test also failed on unrelated branches (runs 52844413463, 52825467214) before this change existed"
     ]
   },
   "not_done_on_purpose": [
@@ -177,5 +183,45 @@
     "wall_clock_seconds": 286,
     "hard_cap_seconds": 1800,
     "deadline_seconds": 1200
-  }
+  },
+  "runner_result": {
+    "workflow": "Schema Drift Check",
+    "run_id": 52916619360,
+    "head_sha": "c1f01eba8308e9ff1874e5a3702b0f048c0786aa",
+    "workflow_conclusion": "failure",
+    "governance_job": {
+      "runner_id": 1000155661,
+      "real_runner": true,
+      "conclusion": "failure",
+      "steps": {
+        "4 Verify governance registries are committed": "success",
+        "5 Governance contracts gate": "failure",
+        "6 Governance meta + security gates": "skipped"
+      },
+      "interpretation": "The step this PR repairs is GREEN on a real runner. The job remains red only at step 5 supabase.contract.deterministic, which is the pre-existing defect owned by PR #989 and reproduced on a pristine main worktree in this run."
+    },
+    "failing_jobs_on_this_head": [
+      "contract-manifest",
+      "dead-ui",
+      "migration-test",
+      "governance"
+    ],
+    "baseline_for_other_failures": {
+      "run_52844413463_branch_avenize/free-tools-result-gate": [
+        "governance failure",
+        "contract-manifest failure",
+        "dead-ui failure",
+        "migration-test failure"
+      ],
+      "run_52825467214_branch_fix/event-bus-search-path-closure-20261230": [
+        "migration-test failure",
+        "contract-manifest failure",
+        "dead-ui success",
+        "governance skipped"
+      ],
+      "conclusion": "contract-manifest and migration-test fail on branches unrelated to this change; dead-ui is branch-sensitive and fails at a src/** scanner (scripts/check_silent_catch.mjs) that this JSON-only diff cannot affect. All pre-existing / unrelated, none softened to infrastructure."
+    },
+    "charter_correction": "The charter preamble ('runner_id=0, zero steps = infrastructure BLOCKED' on this account) is STALE at this candidate. Every job of this run received a real runner and executed real steps. No failure here is infrastructure-blocked, and none is labelled so to avoid work."
+  },
+  "pr_comment": "https://github.com/River-Ways/fabric/pull/1240#issuecomment-8246576362"
 }
