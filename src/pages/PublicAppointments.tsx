@@ -101,28 +101,11 @@ export default function PublicAppointmentsPage() {
         setBusiness(data.business)
         setServices(Array.isArray(data.services) ? data.services : [])
       } else {
-        // The unscoped /book route is for an authenticated workspace user.
-        // Public customers must use /book/:slug.
-        const { data: biz, error: bizError } = await supabase
-          .from('businesses')
-          .select('id, slug, name')
-          .limit(1)
-          .maybeSingle()
-        if (bizError) throw bizError
-        if (!biz) {
-          setBusiness(null)
-          setError('A business booking page could not be found.')
-          return
-        }
-        setBusiness({ ...biz, business_name: biz.name })
-        const { data: servicesData, error: servicesError } = await supabase
-          .from('services')
-          .select('id, name, description, duration_minutes, price, color')
-          .eq('business_id', biz.id)
-          .eq('is_active', true)
-          .order('name')
-        if (servicesError) throw servicesError
-        setServices(servicesData ?? [])
+        // A business slug is required. Never guess a tenant from an unscoped
+        // public request or fall back to direct anonymous table reads.
+        setBusiness(null)
+        setError('A business booking link is required. Please use the link shared by the business.')
+        return
       }
 
       const serviceId = searchParams.get('service')
