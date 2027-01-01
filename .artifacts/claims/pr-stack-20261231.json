@@ -20,10 +20,19 @@
  ],
  "run_id": "automation-b-20270101T0631Z",
  "claimed_at": "2027-01-01T06:34:00Z",
- "status": "in_progress",
+ "status": "completed",
  "mode": "DEDUP_VERIFY_READ_ONLY",
  "branch": "(none - no new branch; read-only verification per queue rank 1)",
  "base": "main",
  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
- "note": "Queue rank 1 explicitly permits only read-only verification of the 2026-12-31 PR stack at each PR's own head. Issue 614 already has open draft PR 617; per the dedup rule this run does not open a competing fix for it."
+ "note": "Queue rank 1 explicitly permits only read-only verification of the 2026-12-31 PR stack at each PR's own head. Issue 614 already has open draft PR 617; per the dedup rule this run does not open a competing fix for it.",
+ "completed_at": "2027-01-01T06:39:00Z",
+ "pr_number": null,
+ "pr_created": false,
+ "pushed_code": false,
+ "competing_fix_for_614": false,
+ "evidence_path": ".artifacts/repair-runs/automation-b-20270101T0631Z-pr-stack-1242-verify.json",
+ "verdict": "STACK_VERIFIED_READ_ONLY__DEPENDENCY_FIX_DUPLICATED_NINE_TIMES__PR1242_SECURITY_MIGRATION_OUTSIDE_REVIEWED_SET__PR617_STILL_REPRODUCES__NO_COMPETING_FIX_WRITTEN",
+ "summary": "Verified the 2026-12-31 PR stack read-only, as queue rank 1 permits. Baseline npm audit --omit=dev exits 1 with 3 high advisories (dompurify, react-router, react-router-dom) at ee853666; every stack head clears it (exit 0) and heads 1242-1249 carry the byte-identical lockfile 62b35fcfd0, so the fix is duplicated nine times. PR 1242 at b415c15c: npm ci 0, typecheck 0, lint 0, 1376/1376 unit tests pass, security:all 0, convergence guards 21/0, plan validator 0. Two charter-relevant findings: its new migration 20261231170000_harden_public_booking_anon_access.sql is NOT in the 13-entry reviewed_apply_set, and it adds a one-line nosemgrep suppression inside validate_convergence_plan.py. Issue 614's PR 617 re-verified at unchanged head 68a9851f: guards 52/0, provenance controls 9/0, validator 0, reconstruct refusal 20, REPRODUCIBLE 0 after unshallow. No competing fix, no new branch, no PR.",
+ "unverified": "No database (psql/pg_isready absent) so PR 1242's migration-chain and RLS-attack claims are BLOCKED, not passed. deno absent so the edge integrity check is BLOCKED. Issue 614 criterion 7 and the live candidate-bound probe remain human-only/UNRESOLVED. No GitHub Actions workflow was observed executing for these heads; runner_id=0 with zero steps is infrastructure-blocked and is not a pass."
 }

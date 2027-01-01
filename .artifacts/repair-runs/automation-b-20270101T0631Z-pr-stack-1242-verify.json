@@ -1,0 +1,285 @@
+{
+ "schema": "avenize.repair-run.v1",
+ "stage": "automation-b-autonomous-repair-loop",
+ "timestamp_utc": "2027-01-01T06:38:00Z",
+ "run_id": "automation-b-20270101T0631Z",
+ "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "candidate_subject": "revert: remove unintended staging helper from main",
+ "work_item": "pr-stack-20261231",
+ "queue_source": ".artifacts/engineering-queue.json (generated_utc 2027-01-01T06:08:47Z, rank 1)",
+ "mode": "DEDUP_VERIFY_READ_ONLY",
+ "branch_created": null,
+ "pr_opened": false,
+ "competing_fix_written": false,
+ "authority_note": "Queue rank 1 permits read-only verification only. Issue 614 already has open draft PR 617, so the dedup rule forbids a competing fix. No code was pushed to any branch; the only writes are this evidence file and the claim on automation/state.",
+ "tool_versions": {
+  "node": "v24.22.3",
+  "npm": "12.2.2",
+  "python3": "3.13.15",
+  "git": "2.47.3"
+ },
+ "environment": {
+  "database": "ABSENT - command -v psql -> absent; command -v pg_isready -> absent. Nothing installed, no psql-dependent suite attempted.",
+  "deno": "ABSENT - Edge Function integrity check not reproducible locally.",
+  "supabase_cli": "ABSENT",
+  "production_credentials_used": "none. SUPABASE_DB_URL and service-role keys never read or referenced."
+ },
+ "input_hashes_sha256": {
+  "package-lock.json@candidate": "75a961a3f3c952b58fd2ef0bf3ed45f163153260ab8a761e6987c76f8b939c0f",
+  "package.json@candidate": "39e26cfa6e10929d217640ebcebede7f8accf755428201511fad819da9f74b62",
+  "package-lock.json@PR1242head": "62b35fcfd0bcd3119d88c4b70f3a1783df71e2308993335cdbbeb7fc54f14c27",
+  "package-lock.json@PR1215head": "c3f5acebe03dcd30c43fd89cc972ac56129280c04d88e3f09ce7c2cf9638cb5d",
+  "package-lock.json@PR1241head": "00afd607d7099dc177d5af9a83276bb2ef4ec52980b4731ab9ac1ca6e57ef81a"
+ },
+ "reproduction": {
+  "npm_audit_baseline": {
+   "command": "npm audit --omit=dev --json  (cwd=/workspace/fabric @ ee853666)",
+   "exit_code": 1,
+   "observed": "metadata.vulnerabilities = {high:3, total:3}",
+   "packages": [
+    {
+     "name": "dompurify",
+     "severity": "high",
+     "title": "DOMPurify: SMIL attributeName=href guard is skipped when PARSER_MEDIA_TYPE is application/xhtml+xml"
+    },
+    {
+     "name": "react-router",
+     "severity": "high",
+     "title": "React Router: Unauthenticated denial of service via unbounded route-manifest path expansion during SSR document rendering"
+    },
+    {
+     "name": "react-router-dom",
+     "severity": "high",
+     "title": "via react-router"
+    }
+   ],
+   "class": "TEST-CONFIRMED"
+  },
+  "npm_audit_each_pr_head": {
+   "method": "git fetch --depth 1 origin <head-sha>; extract package.json + package-lock.json; npm audit --omit=dev --json per head",
+   "results": {
+    "1215": {
+     "exit": 0,
+     "high": 0,
+     "lock_sha256_prefix": "c3f5acebe0"
+    },
+    "1241": {
+     "exit": 0,
+     "high": 0,
+     "lock_sha256_prefix": "00afd607d7"
+    },
+    "1242": {
+     "exit": 0,
+     "high": 0,
+     "lock_sha256_prefix": "62b35fcfd0"
+    },
+    "1243": {
+     "exit": 0,
+     "high": 0,
+     "lock_sha256_prefix": "62b35fcfd0"
+    },
+    "1245": {
+     "exit": 0,
+     "high": 0,
+     "lock_sha256_prefix": "62b35fcfd0"
+    },
+    "1246": {
+     "exit": 0,
+     "high": 0,
+     "lock_sha256_prefix": "62b35fcfd0"
+    },
+    "1247": {
+     "exit": 0,
+     "high": 0,
+     "lock_sha256_prefix": "62b35fcfd0"
+    },
+    "1248": {
+     "exit": 0,
+     "high": 0,
+     "lock_sha256_prefix": "62b35fcfd0"
+    },
+    "1249": {
+     "exit": 0,
+     "high": 0,
+     "lock_sha256_prefix": "62b35fcfd0"
+    }
+   },
+   "class": "TEST-CONFIRMED",
+   "finding": "Every 2026-12-31 stack head (1242-1249) carries the byte-identical lockfile 62b35fcfd0..., so the dependency remediation is duplicated nine times. PR 1215 and PR 1241 each carry a different but equally clean lockfile. Landing more than one of these produces a package-lock.json conflict for no security benefit."
+  },
+  "pr1242_head_checks": {
+   "head_sha": "b415c15ccdfa3a22064f49650edca0988813e536",
+   "npm_ci": {
+    "command": "npm ci --ignore-scripts --no-audit --no-fund",
+    "exit_code": 0,
+    "observed": "added 347 packages in 8s"
+   },
+   "typecheck": {
+    "command": "npm run typecheck (tsc -b --force)",
+    "exit_code": 0,
+    "class": "TEST-CONFIRMED"
+   },
+   "lint": {
+    "command": "npm run lint (oxlint)",
+    "exit_code": 0,
+    "observed": "warnings only (react-hooks/exhaustive-deps in BusinessInfrastructure.tsx)",
+    "class": "TEST-CONFIRMED"
+   },
+   "unit_tests": {
+    "command": "npm run test:unit (vitest run)",
+    "exit_code": 0,
+    "observed": "Test Files 148 passed (148); Tests 1376 passed (1376)",
+    "class": "TEST-CONFIRMED"
+   },
+   "security_all": {
+    "command": "npm run security:all",
+    "exit_code": 0,
+    "observed": "ASAL-5 secret scan PASS (605 files inspected); ASAL-5 static security gate PASS",
+    "class": "SECURITY-CONFIRMED"
+   },
+   "convergence_guards": {
+    "command": "bash scripts/test_convergence_guards.sh",
+    "exit_code": 0,
+    "observed": "guards passed: 21 | failed: 0",
+    "class": "TEST-CONFIRMED"
+   },
+   "plan_validator": {
+    "command": "python3 scripts/validate_convergence_plan.py",
+    "exit_code": 0,
+    "observed": "13-entry reviewed_apply_set validated",
+    "class": "TEST-CONFIRMED"
+   }
+  },
+  "baseline_convergence_guards": {
+   "command": "bash scripts/test_convergence_guards.sh  (cwd=/workspace/fabric @ ee853666)",
+   "exit_code": 0,
+   "observed": "guards passed: 21 | failed: 0",
+   "class": "TEST-CONFIRMED"
+  },
+  "pr617_issue_614_verify": {
+   "head_sha": "68a9851f0ea4454c14874f83e47fcee1bf674ce0",
+   "base": "release/pre-ads-combined",
+   "draft": true,
+   "guards": {
+    "command": "bash scripts/test_convergence_guards.sh",
+    "exit_code": 0,
+    "observed": "guards passed: 52 | failed: 0"
+   },
+   "provenance_controls": {
+    "command": "python3 scripts/test_convergence_provenance_controls.py",
+    "exit_code": 0,
+    "observed": "PASS=9 FAIL=0; control 8 refuses plan->report->plan and writes nothing"
+   },
+   "plan_validator": {
+    "command": "python3 scripts/validate_convergence_plan.py",
+    "exit_code": 0
+   },
+   "reconstruct_refusal": {
+    "command": "python3 scripts/reconstruct_convergence_reports.py",
+    "exit_code": 20,
+    "observed": "refuses without a captured probe artifact (fail-closed, distinct nonzero exit)"
+   },
+   "reproducibility": {
+    "command": "python3 scripts/verify_convergence_reproducible.py",
+    "first_attempt": {
+     "exit_code": 13,
+     "observed": "REFUSED (provenance): probe artifact names commit 085570a8d912... which a shallow checkout cannot see. Script states this is a checkout limitation, not stale evidence. artifact self-hash OK (917c104b73879184...)"
+    },
+    "after": "git fetch --unshallow origin (exit 0, 3639 commits)",
+    "second_attempt": {
+     "exit_code": 0,
+     "observed": "plan reproduces byte-identically (32 migrations); approval bound to artifact 917c104b73879184... and tree 922a9ce454fe; RESULT: REPRODUCIBLE"
+    }
+   },
+   "class": "TEST-CONFIRMED (local, no-database criteria 1-6)"
+  }
+ },
+ "findings": [
+  {
+   "id": "F1-migration-scope",
+   "severity": "P0",
+   "class": "REQUIRES_EXPLICIT_REVIEW",
+   "claim": "PR 1242 adds supabase/migrations/20261231170000_harden_public_booking_anon_access.sql (+115) and simultaneously removes the generated seed migration from the migration directory via scripts/generate_contract_manifest.py.",
+   "verified": "SOURCE-CONFIRMED",
+   "evidence": "GET /pulls/1242/files; git diff ee853666 b415c15c -- scripts/generate_contract_manifest.py shows SEED_MIGRATION (supabase/migrations/20260822160000_contract_integrity_seed.sql) replaced by SEED_ARTIFACT (supabase/contract/integrity_seed.sql).",
+   "why_it_matters": "The new security migration is NOT in reviewed_apply_set (13 entries) and NOT in supabase/contract/convergence_plan.approved.json. Under the approved plan the anonymous-booking lockdown is therefore not in the apply set: the PR's headline security fix is outside the reviewed migration set and needs explicit human review before it can be represented as applied. Adding it to the set is a charter 'requires explicit review' action and was NOT performed by this run."
+  },
+  {
+   "id": "F2-semgrep-suppression",
+   "severity": "P1",
+   "class": "SECURITY_CONTROL_CHANGE",
+   "claim": "PR 1242 adds a `# nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args` suppression to scripts/validate_convergence_plan.py.",
+   "verified": "SOURCE-CONFIRMED",
+   "evidence": "git diff ee853666 b415c15c -- scripts/validate_convergence_plan.py (single added line, +1/-0).",
+   "assessment": "The suppression is narrow (one line, one rule) and the justification is factually correct for the current code: subprocess.run is called with a fixed interpreter and a fixed script path, shell=False. It does not delete or weaken an assertion and the surrounding fail-closed logic is unchanged (validator still exits 10 on an empty set without --verify-live). It is still a scanner-finding suppression inside the convergence validator, so a human should see it explicitly rather than find it in a diff.",
+   "action_taken": "Reported only. Not changed, not endorsed as closure."
+  },
+  {
+   "id": "F3-stack-duplication",
+   "severity": "P0",
+   "class": "MERGE_ORDER",
+   "claim": "The 2026-12-31 stack duplicates one dependency fix and at least one governance fix across nine PRs.",
+   "verified": "TEST-CONFIRMED + SOURCE-CONFIRMED",
+   "evidence": "Identical package-lock.json SHA-256 62b35fcfd0... in heads of 1242,1243,1245,1246,1247,1248,1249. PR 1242 also contains the contract-seed-outside-migration-history change that PR 1248 headlines.",
+   "mergeability": "All of 1241-1249 report mergeable=true against main, mergeable_state=blocked (required checks/reviews outstanding). PR 1215 is mergeable=true, mergeable_state=unstable, and its base is fix/edge-tests-pin-supabase-npm-20261230, so it cannot merge as-is.",
+   "recommendation_for_human": "Pick ONE canonical PR per topic. For the dependency remediation any of the clean lockfiles clears the audit; 1215 is the narrowest (2 files) but needs rebasing onto main, 1242 is the narrowest non-draft stack member that also carries the security fixes (31 files). Merge order matters: landing two lockfile changes guarantees a conflict."
+  },
+  {
+   "id": "F4-issue-614-status",
+   "severity": "P0",
+   "class": "ALREADY_FIXED_VERIFIED",
+   "claim": "Issue 614's provenance defect is implemented by open draft PR 617 and the local, no-database closure criteria still reproduce at its unchanged head.",
+   "verified": "TEST-CONFIRMED",
+   "evidence": "See pr617_issue_614_verify above: guards 52/0, provenance controls 9/0, validator 0, reconstruct refusal 20, reproducibility REPRODUCIBLE after unshallow.",
+   "action_taken": "No competing fix written, no second PR opened, nothing pushed to that branch. No genuine gap found in this run, so no minimal commit was added either."
+  }
+ ],
+ "not_verified": [
+  {
+   "item": "Criterion 7 of issue 614 (exact-candidate review + isolated rehearsal)",
+   "status": "BLOCKED",
+   "reason": "Human-only authority per the charter; also requires a live project-bound probe artifact."
+  },
+  {
+   "item": "PR 1242 claim 'Fresh database migration chain and RLS attack suite pass on the new public-booking lockdown migration'",
+   "status": "BLOCKED (no database in sandbox)",
+   "reason": "psql/pg_isready absent; per the environment contract no database was installed and tests/database/*.sql was not run. This is a verification gap, not a pass."
+  },
+  {
+   "item": "PR 1242 claim 'Deno edge-function integrity check is being rerun'",
+   "status": "BLOCKED (deno absent)",
+   "reason": "command -v deno -> not found."
+  },
+  {
+   "item": "Whether convergence-plan-guards is a REQUIRED status check on main",
+   "status": "UNRESOLVED",
+   "reason": "Branch protection API is not readable with this token (403 in prior runs); not retried this run."
+  },
+  {
+   "item": "GitHub Actions execution of any workflow for these heads",
+   "status": "UNRESOLVED",
+   "reason": "No workflow was observed running for this run's heads. runner_id=0 with zero steps is infrastructure-blocked and is never reported as a pass. No claim in this record depends on a workflow having executed."
+  },
+  {
+   "item": "The 20-vs-18 missing-object discrepancy in issue 614",
+   "status": "UNRESOLVED",
+   "reason": "Requires a fresh candidate-bound live probe; read-only production access is not authorized here."
+  }
+ ],
+ "hard_rule_compliance": {
+  "no_check_deleted_or_weakened": true,
+  "no_production_evidence_invented": true,
+  "migration_set_not_widened": true,
+  "no_gate_marked_complete_from_local_tests": true,
+  "no_plan_to_report_to_plan_reconstruction": true,
+  "no_unexecuted_check_reported_as_pass": true,
+  "runner_id_0_not_treated_as_pass": true,
+  "no_prior_GO_carried_forward": true,
+  "no_production_writes_or_migrations_or_deploys": true,
+  "no_payment_tests": true,
+  "no_pr_merged": true,
+  "no_secrets_logged": true
+ },
+ "verdict": "STACK_VERIFIED_READ_ONLY__DEPENDENCY_FIX_DUPLICATED_NINE_TIMES__PR1242_SECURITY_MIGRATION_OUTSIDE_REVIEWED_SET__PR617_STILL_REPRODUCES__NO_COMPETING_FIX_WRITTEN",
+ "next_stage_handoff": "A human must choose one canonical PR per topic from the 2026-12-31 stack before any repair run opens a branch (queue rank 1 gate). Issue 614 needs only criterion 7 plus a live candidate-bound probe; its local controls are green at 68a9851f. Do not open a tenth competitor."
+}
