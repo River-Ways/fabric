@@ -34,14 +34,14 @@
   --av-radius-pill:var(--av-radius-full); --av-elevation-4:var(--av-shadow-lg); --av-info-bg:var(--av-info-soft);
   /* Spatial hierarchy: semantic roles map to the canonical 4px grid.
      8/12/16/24 are relationships, not arbitrary per-screen values. */
-  --av-space-inside:8px;
-  --av-space-between:12px;
-  --av-space-around:16px;
-  --av-space-apart:24px;
+  --av-space-inside:var(--av-space-2);
+  --av-space-between:var(--av-space-3);
+  --av-space-around:var(--av-space-4);
+  --av-space-apart:var(--av-space-6);
   --av-space-row-dense:40px;
-  --av-size-anchor:48px;
-  --av-calendar-hour:48px;
-  --av-calendar-half-hour:24px;
+  --av-size-anchor:var(--av-space-12);
+  --av-calendar-hour:var(--av-space-12);
+  --av-calendar-half-hour:var(--av-space-6);
   /* Business-area accents + tinted backgrounds. */
   --av-sales:var(--av-primary); --av-finance:var(--av-success); --av-projects:var(--av-warning); --av-hr:var(--av-accent);
   --av-sales-bg:var(--av-primary-soft); --av-finance-bg:var(--av-success-soft); --av-projects-bg:var(--av-warning-soft); --av-hr-bg:var(--av-accent-soft);
