@@ -1,0 +1,13 @@
+== shim roles/extensions ==
+18:CREATE EXTENSION IF NOT EXISTS pgcrypto;
+21:CREATE EXTENSION IF NOT EXISTS ltree;
+39:    CREATE ROLE anon NOLOGIN;
+42:    CREATE ROLE authenticated NOLOGIN;
+45:    CREATE ROLE service_role NOLOGIN BYPASSRLS;
+
+== roles created by migrations (should be none) ==
+(end)
+
+== pg_cron/pg_net/postgis guarded? ==
+      1 CREATE EXTENSION IF NOT EXISTS postgis
+      1 create extension if not exists pg_cron

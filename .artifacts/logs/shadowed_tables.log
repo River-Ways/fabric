@@ -1,0 +1,11 @@
+Tables declared more than once: 74
+Tables with shadowed columns:   0
+Shadowed columns total:         0
+
+OK: no new shadowed table definitions.
+EXIT=0
+baseline repair columns : 330
+committed repair columns: 330
+generator output columns: 259  (BEHIND the committed file — do not regenerate blindly)
+PASS: committed repair coverage is intact (no baseline column removed)
+EXIT=0
