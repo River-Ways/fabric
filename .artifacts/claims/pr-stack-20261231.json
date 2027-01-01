@@ -1,0 +1,29 @@
+{
+ "work_item": "pr-stack-20261231",
+ "queue_rank": 1,
+ "related_issues": [
+  1118,
+  1124,
+  614
+ ],
+ "related_prs": [
+  1241,
+  1242,
+  1243,
+  1245,
+  1246,
+  1247,
+  1248,
+  1249,
+  1215,
+  617
+ ],
+ "run_id": "automation-b-20270101T0631Z",
+ "claimed_at": "2027-01-01T06:34:00Z",
+ "status": "in_progress",
+ "mode": "DEDUP_VERIFY_READ_ONLY",
+ "branch": "(none - no new branch; read-only verification per queue rank 1)",
+ "base": "main",
+ "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "note": "Queue rank 1 explicitly permits only read-only verification of the 2026-12-31 PR stack at each PR's own head. Issue 614 already has open draft PR 617; per the dedup rule this run does not open a competing fix for it."
+}
