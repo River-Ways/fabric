@@ -232,6 +232,34 @@
    "verified": "TEST-CONFIRMED",
    "evidence": "See pr617_issue_614_verify above: guards 52/0, provenance controls 9/0, validator 0, reconstruct refusal 20, reproducibility REPRODUCIBLE after unshallow.",
    "action_taken": "No competing fix written, no second PR opened, nothing pushed to that branch. No genuine gap found in this run, so no minimal commit was added either."
+  },
+  {
+   "id": "F5-canonical-store-fork",
+   "severity": "P0",
+   "class": "REQUIRES_EXPLICIT_REVIEW",
+   "claim": "PR 1242 does not adapt to the canonical public-booking RPC surface that already exists on main; it forks it.",
+   "verified": "SOURCE-CONFIRMED",
+   "canonical_on_main": {
+    "migration": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_tenant_isolation.sql",
+    "functions": [
+     "public.get_public_booking_context(p_business_slug text)",
+     "public.get_public_booking_availability(p_business_slug text, p_from timestamptz, p_to timestamptz) returns table(start_time, end_time, staff_id, status)"
+    ],
+    "already_does": "drops clients_public_insert, clients_public_update, appointments_public_insert, appointments_public_select_by_ref, services_business_select; revokes anon table privileges; grants execute on both RPCs to anon and authenticated",
+    "evidence": "grep -n 'drop policy|revoke|create or replace function' on that file (lines 88,157,218-262)"
+   },
+   "what_pr1242_adds": {
+    "new_name_duplicating_canonical": "public.get_public_booking_page(p_business_slug text) - same purpose as the existing get_public_booking_context",
+    "new_overload_of_existing_name": "public.get_public_booking_availability(p_business_slug text, p_service_id uuid, p_slot_starts timestamptz[], p_staff_id uuid DEFAULT NULL) returns table(slot_start, available) - a DIFFERENT signature from the canonical 3-arg version, so CREATE OR REPLACE does not replace it; both overloads coexist",
+    "call_sites": "src/pages/PublicAppointments.tsx:92 rpc('get_public_booking_page', {p_business_slug}); :137 rpc('get_public_booking_availability', {p_business_slug, p_service_id, p_slot_starts, p_staff_id})"
+   },
+   "why_it_matters": [
+    "The PR's stated goal is to close anonymous access by narrowing the public surface to scoped RPCs, but it leaves the existing anon-executable get_public_booking_context in place and adds a second RPC that does the same job. Net effect on the public attack surface is neutral-to-wider, not narrower.",
+    "Two same-named overloads of get_public_booking_availability is precisely the defect class that supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzz_rpc_overload_ambiguity_closure.sql exists to prevent. That closure enumerates only save_meeting_decision and transition_demand, so nothing in the chain detects this new pair; PostgREST overload resolution over two candidates sharing p_business_slug is a runtime risk that only a database can settle.",
+    "The anonymous-booking lockdown itself is already canonical on main. Creating a second, differently-named implementation converts a working canonical store into two divergent ones - the exact failure mode the charter's missing-object rule warns about (a loud failure replaced by a silent one)."
+   ],
+   "action_taken": "Reported only. No migration was added to reviewed_apply_set, no code was changed, no production object touched. Choosing which booking RPC is canonical is an explicit-review decision.",
+   "what_would_settle_it": "A disposable Postgres rehearsal that applies the chain through PR 1242's migration and asserts (a) get_public_booking_availability has exactly one overload, (b) the canonical 3-arg signature is either replaced or deliberately dropped, (c) anon cannot execute any booking RPC that returns non-public fields. BLOCKED here: no database in sandbox."
   }
  ],
  "not_verified": [
@@ -280,6 +308,6 @@
   "no_pr_merged": true,
   "no_secrets_logged": true
  },
- "verdict": "STACK_VERIFIED_READ_ONLY__DEPENDENCY_FIX_DUPLICATED_NINE_TIMES__PR1242_SECURITY_MIGRATION_OUTSIDE_REVIEWED_SET__PR617_STILL_REPRODUCES__NO_COMPETING_FIX_WRITTEN",
- "next_stage_handoff": "A human must choose one canonical PR per topic from the 2026-12-31 stack before any repair run opens a branch (queue rank 1 gate). Issue 614 needs only criterion 7 plus a live candidate-bound probe; its local controls are green at 68a9851f. Do not open a tenth competitor."
+ "verdict": "STACK_VERIFIED_READ_ONLY__DEPENDENCY_FIX_DUPLICATED_NINE_TIMES__PR1242_FORKS_CANONICAL_BOOKING_RPC_SURFACE_AND_ADDS_UNCHECKED_OVERLOAD__SECURITY_MIGRATION_OUTSIDE_REVIEWED_SET__PR617_STILL_REPRODUCES__NO_COMPETING_FIX_WRITTEN",
+ "next_stage_handoff": "A human must choose one canonical PR per topic from the 2026-12-31 stack before any repair run opens a branch (queue rank 1 gate). Do not pick PR 1242 as canonical for the booking surface without first resolving F5: it forks get_public_booking_page/context and adds a second overload of get_public_booking_availability. Issue 614 needs only criterion 7 plus a live candidate-bound probe; its local controls are green at 68a9851f. Do not open a tenth competitor."
 }
