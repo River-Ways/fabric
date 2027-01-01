@@ -309,5 +309,14 @@
   "no_secrets_logged": true
  },
  "verdict": "STACK_VERIFIED_READ_ONLY__DEPENDENCY_FIX_DUPLICATED_NINE_TIMES__PR1242_FORKS_CANONICAL_BOOKING_RPC_SURFACE_AND_ADDS_UNCHECKED_OVERLOAD__SECURITY_MIGRATION_OUTSIDE_REVIEWED_SET__PR617_STILL_REPRODUCES__NO_COMPETING_FIX_WRITTEN",
- "next_stage_handoff": "A human must choose one canonical PR per topic from the 2026-12-31 stack before any repair run opens a branch (queue rank 1 gate). Do not pick PR 1242 as canonical for the booking surface without first resolving F5: it forks get_public_booking_page/context and adds a second overload of get_public_booking_availability. Issue 614 needs only criterion 7 plus a live candidate-bound probe; its local controls are green at 68a9851f. Do not open a tenth competitor."
+ "next_stage_handoff": "A human must choose one canonical PR per topic from the 2026-12-31 stack before any repair run opens a branch (queue rank 1 gate). Do not pick PR 1242 as canonical for the booking surface without first resolving F5: it forks get_public_booking_page/context and adds a second overload of get_public_booking_availability. Issue 614 needs only criterion 7 plus a live candidate-bound probe; its local controls are green at 68a9851f. Do not open a tenth competitor.",
+ "evidence_published": {
+  "where": "https://github.com/River-Ways/fabric/pull/1242#issuecomment-8275000008",
+  "comment_id": 8275000008,
+  "target_pr": 1242,
+  "ai_disclosure_included": true,
+  "reviewer_requested": false,
+  "label_applied": false,
+  "note": "One evidence comment only. No reviewer request and no label were added, so no second review path was triggered."
+ }
 }
