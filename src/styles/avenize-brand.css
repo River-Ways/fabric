@@ -6,18 +6,6 @@
 */
 @import './avenize-design-constitution.css';
 
-
-
-
-
-
-
-
-
-
-
-
-
 :root {
   --av-primary:var(--av-brand-navy); --av-primary-hover:#081833; --av-primary-active:#06142B; --av-primary-soft:rgba(11,31,68,.08); --av-primary-subtle:rgba(11,31,68,.04);
   --av-surface:#FFFFFF; --av-surface-2:#F5F5F5; --av-surface-3:#EAEAEA; --av-surface-muted:#F7F7F8; --av-surface-elevated:#FFFFFF;
@@ -44,6 +32,16 @@
   --av-border-subtle:var(--av-border); --av-surface-1:var(--av-surface); --av-bg:var(--av-surface);
   --av-text-tertiary:var(--av-text-muted); --av-text-faint:var(--av-text-disabled); --av-error:var(--av-danger);
   --av-radius-pill:var(--av-radius-full); --av-elevation-4:var(--av-shadow-lg); --av-info-bg:var(--av-info-soft);
+  /* Spatial hierarchy: semantic roles map to the canonical 4px grid.
+     8/12/16/24 are relationships, not arbitrary per-screen values. */
+  --av-space-inside:8px;
+  --av-space-between:12px;
+  --av-space-around:16px;
+  --av-space-apart:24px;
+  --av-space-row-dense:40px;
+  --av-size-anchor:48px;
+  --av-calendar-hour:48px;
+  --av-calendar-half-hour:24px;
   /* Business-area accents + tinted backgrounds. */
   --av-sales:var(--av-primary); --av-finance:var(--av-success); --av-projects:var(--av-warning); --av-hr:var(--av-accent);
   --av-sales-bg:var(--av-primary-soft); --av-finance-bg:var(--av-success-soft); --av-projects-bg:var(--av-warning-soft); --av-hr-bg:var(--av-accent-soft);
@@ -54,4 +52,19 @@
 .av-card{background-color:var(--av-surface-elevated);border-radius:var(--av-radius-xl);box-shadow:var(--av-shadow-float);border:1px solid rgba(228,228,231,.8)}
 .av-glass-card{background:var(--av-glass-bg);backdrop-filter:blur(var(--av-glass-blur));-webkit-backdrop-filter:blur(var(--av-glass-blur));border:1px solid var(--av-glass-border);border-radius:var(--av-radius-xl);box-shadow:var(--av-shadow-float)}
 .av-backdrop{background-color:var(--av-home-bg);background-image:var(--av-atmosphere);background-attachment:fixed}.av-text{color:var(--av-text)}.av-text-secondary{color:var(--av-text-secondary)}.av-text-muted{color:var(--av-text-muted)}.av-border{border-color:var(--av-border)}.av-primary{color:var(--av-primary)}.av-primary-bg{background-color:var(--av-primary)}.av-success{color:var(--av-success)}.av-warning{color:var(--av-warning)}.av-danger{color:var(--av-danger)}
+/* Spatial hierarchy primitives. Opt-in classes let existing screens migrate
+   incrementally without changing component behavior or forcing global layout. */
+.av-gap-inside{gap:var(--av-space-inside)}
+.av-gap-between{gap:var(--av-space-between)}
+.av-gap-apart{gap:var(--av-space-apart)}
+.av-inset-around{padding:var(--av-space-around)}
+.av-list-row{min-height:var(--av-space-row-dense);padding-inline:var(--av-space-around);display:flex;align-items:center;gap:var(--av-space-inside)}
+.av-icon-label{display:inline-flex;align-items:center;gap:var(--av-space-inside);min-width:0}
+.av-anchor-48{inline-size:var(--av-size-anchor);block-size:var(--av-size-anchor);flex:none}
+.av-calendar-hour{min-block-size:var(--av-calendar-hour)}
+.av-calendar-half-hour{min-block-size:var(--av-calendar-half-hour)}
+@media (max-width:767px){
+  .av-list-row{min-height:max(var(--av-space-row-dense),var(--av-touch-min,44px))}
+  .av-anchor-48{min-inline-size:var(--av-size-anchor);min-block-size:var(--av-size-anchor)}
+}
 .text-blue-500,.text-blue-600,.text-indigo-500,.text-violet-500{color:var(--av-text)!important}.bg-blue-50,.bg-indigo-50,.bg-violet-50{background-color:var(--av-surface-2)!important}
