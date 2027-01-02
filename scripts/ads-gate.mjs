@@ -277,6 +277,19 @@ runLocal(5, 'silent-catch-scan', 'node', ['scripts/check_silent_catch.mjs'])
 runLocal(5, 'unchecked-mutation-scan', 'node', ['scripts/check_unchecked_mutations.mjs'])
 manual(5, 'journey-ux', 'no silent errors, duplicate submissions or broken loading states during both journeys')
 
+const alertSources = [
+  ['supabase/functions/auth-rate-limit/index.ts', 'auth failure'],
+  ['supabase/functions/platform-lead-capture/index.ts', 'lead failure'],
+  ['supabase/functions/paystack-verify/index.ts', 'Paystack verification failure'],
+  ['supabase/functions/paystack-webhook/index.ts', 'Paystack webhook failure'],
+  ['supabase/functions/paddle-webhook/index.ts', 'Paddle webhook failure'],
+]
+const missingAlertSources = alertSources.filter(([path]) => !file(path)?.includes('log_platform_error'))
+if (missingAlertSources.length) {
+  add(6, 'failure-alert-instrumentation', 'FAIL',
+    'platform error reporting missing from: ' + missingAlertSources.map(([path]) => path).join(', '))
+} else add(6, 'failure-alert-instrumentation', 'PASS', 'auth, lead capture and Paystack/Paddle failures feed platform error reporting')
+
 // 6. Visibility — actual alert receipt must be witnessed.
 for (const event of ['signup', 'lead', 'payment']) {
   manual(6, `alert-${event}`, `force a controlled ${event} failure and verify the alert is received`)
