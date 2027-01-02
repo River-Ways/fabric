@@ -96,6 +96,18 @@ serve(async (req) => {
     await admin.from('payment_webhook_events')
       .update({ processed_at: new Date().toISOString(), processing_result: result, error: error ?? null })
       .eq('provider', 'paddle').eq('event_id', eventId)
+    if (result === 'failed') {
+      const { error: alertError } = await admin.rpc('log_platform_error', {
+        p_source: 'webhook',
+        p_severity: 'error',
+        p_message: 'Paddle webhook payment processing failed',
+        p_source_detail: 'payment.paddle.webhook',
+        p_business_id: null,
+        p_stack: null,
+        p_client_event_id: crypto.randomUUID(),
+      })
+      if (alertError) console.error('payment failure alert ingest failed', alertError.code || 'unknown')
+    }
   }
 
   if (eventType === 'transaction.completed') {
