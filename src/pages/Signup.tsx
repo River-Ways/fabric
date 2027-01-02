@@ -63,6 +63,8 @@ export default function Signup() {
   const [industry, setIndustry] = useState(() => preSignupContext?.industry ?? '')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [resendLoading, setResendLoading] = useState(false)
+  const [resendSent, setResendSent] = useState(false)
 
   useEffect(() => { captureAttribution(); trackPageView(); trackSignupStarted() }, [])
 
@@ -171,8 +173,25 @@ export default function Signup() {
   }
 
   const handleResendEmail = async () => {
-    try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
-    catch { setError('Failed to resend email') }
+    if (resendLoading || !email.trim()) return
+    setResendLoading(true)
+    setResendSent(false)
+    setError(null)
+    try {
+      if (!isSupabaseConfigured) throw new Error('Account services are temporarily unavailable. Please try again later.')
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim().toLowerCase(),
+        options: { emailRedirectTo: window.location.origin + '/auth/callback' },
+      })
+      if (resendError) throw resendError
+      setResendSent(true)
+    } catch (err) {
+      console.error('Confirmation email resend failed:', err)
+      setError(err instanceof Error && err.message ? err.message : 'We could not resend the confirmation email. Please try again.')
+    } finally {
+      setResendLoading(false)
+    }
   }
 
   if (step !== 'success' && !entryChoiceDone) {
@@ -180,7 +199,7 @@ export default function Signup() {
   }
 
   if (step === 'success') return (
-    <div className="av-auth-success min-h-screen flex items-center justify-center bg-[var(--av-surface-2)] px-4"><div className="w-full max-w-md bg-white rounded-2xl shadow-xl shadow-blue-900/5 p-8 text-center space-y-6"><div className="flex justify-center"><div className="w-16 h-16 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center"><Check className="w-8 h-8 text-[var(--av-success)]" /></div></div><div><h2 className="text-2xl font-bold text-black">{tr('checkEmail', 'Check your email')}</h2><p className="text-sm text-black mt-2">{tr('confirmationSent', 'We sent a confirmation link to')}</p><p className="font-semibold text-[var(--av-primary)] mt-1">{email}</p></div><div className="bg-[var(--av-primary-subtle)] rounded-xl p-5 text-left space-y-3"><p className="text-sm font-medium text-black">{tr('nextSteps', 'Next steps:')}</p><ol className="text-sm text-black space-y-2">{[tr('stepClickLink', 'Click the confirmation link in your email'), tr('stepBusinessSetup', `Your business "${businessName}" will be set up`), tr('stepStartUsing', 'Start using Avenize with your team')].map((stepText, i) => <li key={i} className="flex items-center gap-3"><span className="w-5 h-5 rounded-full bg-[var(--av-primary)] text-white text-xs flex items-center justify-center flex-shrink-0">{i + 1}</span>{stepText}</li>)}</ol></div><div className="space-y-2"><p className="text-xs text-black">{tr('noEmail', "Didn't receive the email? Check your spam folder.")}</p><button onClick={handleResendEmail} className="text-sm text-[var(--av-primary)] hover:underline font-medium">{tr('resendEmail', 'Resend confirmation email')}</button></div><Link to="/login" className="text-sm text-black font-medium flex items-center justify-center gap-1 pt-4 border-t border-white">← {tr('backToSignin', 'Back to sign in')}</Link></div></div>
+    <div className="av-auth-success min-h-screen flex items-center justify-center bg-[var(--av-surface-2)] px-4"><div className="w-full max-w-md bg-white rounded-2xl shadow-xl shadow-blue-900/5 p-8 text-center space-y-6"><div className="flex justify-center"><div className="w-16 h-16 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center"><Check className="w-8 h-8 text-[var(--av-success)]" /></div></div><div><h2 className="text-2xl font-bold text-black">{tr('checkEmail', 'Check your email')}</h2><p className="text-sm text-black mt-2">{tr('confirmationSent', 'We sent a confirmation link to')}</p><p className="font-semibold text-[var(--av-primary)] mt-1">{email}</p></div><div className="bg-[var(--av-primary-subtle)] rounded-xl p-5 text-left space-y-3"><p className="text-sm font-medium text-black">{tr('nextSteps', 'Next steps:')}</p><ol className="text-sm text-black space-y-2">{[tr('stepClickLink', 'Click the confirmation link in your email'), tr('stepBusinessSetup', `Your business "${businessName}" will be set up`), tr('stepStartUsing', 'Start using Avenize with your team')].map((stepText, i) => <li key={i} className="flex items-center gap-3"><span className="w-5 h-5 rounded-full bg-[var(--av-primary)] text-white text-xs flex items-center justify-center flex-shrink-0">{i + 1}</span>{stepText}</li>)}</ol></div><div className="space-y-2"><p className="text-xs text-black">{tr('noEmail', "Didn't receive the email? Check your spam folder.")}</p><button onClick={handleResendEmail} disabled={resendLoading} className="text-sm text-[var(--av-primary)] hover:underline font-medium disabled:opacity-50">{resendLoading ? 'Sending…' : tr('resendEmail', 'Resend confirmation email')}</button>{resendSent && <p role="status" className="text-xs text-[var(--av-success)]">A new confirmation email has been sent.</p>}</div><Link to="/login" className="text-sm text-black font-medium flex items-center justify-center gap-1 pt-4 border-t border-white">← {tr('backToSignin', 'Back to sign in')}</Link></div></div>
   )
 
   return (
