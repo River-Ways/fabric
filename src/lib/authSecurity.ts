@@ -38,7 +38,7 @@ export function normalizeRateLimitRows(data: unknown): RateLimitVerdict | null {
   return {
     allowed: r.allowed,
     attempts: typeof r.attempts === 'number' ? r.attempts : 0,
-    retryAfterSeconds: typeof r.retry_after === 'number' ? r.retry_after : 0,
+    retryAfterSeconds: typeof r.retryAfterSeconds === 'number' ? r.retryAfterSeconds : typeof r.retry_after === 'number' ? r.retry_after : 0,
   }
 }
 
