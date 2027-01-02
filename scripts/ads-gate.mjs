@@ -149,6 +149,14 @@ else if (!/<form\b/.test(contactSource) || !/onSubmit/.test(contactSource)) {
 } else if (!/supabase\.(rpc|from)\s*\(/.test(contactSource)) {
   add(1, 'lead-form', 'NOT TESTED', 'form handler does not visibly call Supabase; inspect delegated submit component')
 } else add(1, 'lead-form', 'PASS', 'form and Supabase submission path found; production delivery still requires witnessed evidence')
+const leadCaptureFunction = file('supabase/functions/platform-lead-capture/index.ts')
+if (!leadCaptureFunction) add(1, 'lead-capture-server', 'FAIL', 'platform-lead-capture Edge Function is missing')
+else if (!leadCaptureFunction.includes('SUPABASE_SERVICE_ROLE_KEY')
+  || !leadCaptureFunction.includes('consume_platform_lead_rate_limit')
+  || !leadCaptureFunction.includes('submit_platform_lead')) {
+  add(1, 'lead-capture-server', 'FAIL', 'lead capture endpoint is missing service-role persistence or server-side rate limiting')
+} else add(1, 'lead-capture-server', 'PASS', 'lead capture uses a server-only persistence boundary and IP rate limit')
+
 manual(1, 'lead-phone', 'phone lead appears in Ops Console with correct source')
 manual(1, 'lead-failure', 'failed lead submission displays an error and preserves entered data')
 
@@ -173,6 +181,16 @@ if (missingRateLimitWiring.length) {
   add(2, 'rate-limit-entrypoint-wiring', 'FAIL',
     'trusted rate-limit precheck and failure recording are not integrated into: ' + missingRateLimitWiring.map(([path]) => path).join(', '))
 } else add(2, 'rate-limit-entrypoint-wiring', 'PASS', 'login, signup and password reset use the trusted rate-limit contract')
+
+const rateLimitFunction = file('supabase/functions/auth-rate-limit/index.ts')
+if (!rateLimitFunction) add(2, 'rate-limit-server', 'FAIL', 'trusted auth-rate-limit Edge Function is missing')
+else if (!rateLimitFunction.includes('SUPABASE_SERVICE_ROLE_KEY')
+  || !rateLimitFunction.includes('HMAC')
+  || !rateLimitFunction.includes('check_auth_rate_limit')
+  || !rateLimitFunction.includes('record_auth_failure')
+  || !rateLimitFunction.includes('reset_auth_rate_limit')) {
+  add(2, 'rate-limit-server', 'FAIL', 'trusted auth rate-limit endpoint is missing IP-aware hashing or service-role RPC enforcement')
+} else add(2, 'rate-limit-server', 'PASS', 'IP-aware rate limiting runs through the service-role-only Edge Function')
 
 manual(2, 'rate-limit-failure', 'controlled authentication attempt is denied when the trusted rate-limit service is unavailable or returns an invalid response')
 
