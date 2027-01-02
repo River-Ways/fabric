@@ -12,6 +12,7 @@ import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import { checkAuthRateLimit, recordAuthFailure, resetAuthRateLimit, rateLimitMessage } from '../lib/authSecurity'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
 
@@ -90,10 +91,22 @@ export default function Signup() {
   }
 
   const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault(); setConfirmTouched(true); if (!validatePassword()) return
-    setLoading(true); setError(null)
+    e.preventDefault()
+    if (loading) return
+    setConfirmTouched(true)
+    if (!validatePassword()) return
+    setLoading(true)
+    setError(null)
+    const identifier = email.trim().toLowerCase()
+    const limits = { maxAttempts: 5, windowSeconds: 300, lockoutSeconds: 900 }
+    const permission = await checkAuthRateLimit(identifier, 'signup', limits)
+    if (!permission.allowed) {
+      setError(rateLimitMessage(permission, 'sign-up'))
+      setLoading(false)
+      return
+    }
     const { data: authData, error: signUpError } = await supabase.auth.signUp({
-      email: email.trim(),
+      email: identifier,
       password,
       options: {
         data: {
@@ -108,9 +121,15 @@ export default function Signup() {
       },
     })
     if (signUpError) {
-      const message = signUpError.message || 'Could not create the account. Please try again.'
-      setError(message); setLoading(false); return
+      const recorded = await recordAuthFailure(identifier, 'signup', limits)
+      const message = recorded.allowed
+        ? (signUpError.message || 'Could not create the account. Please try again.')
+        : rateLimitMessage(recorded, 'sign-up')
+      setError(message)
+      setLoading(false)
+      return
     }
+    await resetAuthRateLimit(identifier, 'signup')
     try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
     if (!authData.session) { setStep('success'); setLoading(false); return }
     await createBusiness()
