@@ -43,7 +43,7 @@ The two test accounts must belong to distinct test businesses. Both test busines
 
 The live security probe performs test-account sign-ins and reads known fixture rows. It does not write rate-limit records or create/modify business records. Rate-limit enforcement runs through the trusted server-side Edge Function, not browser access to service-role-only RPCs.
 
-The Supabase Edge Functions also require server-side secrets: `PLATFORM_HEALTH_CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `TERMII_API_KEY`, `TERMII_SENDER_ID` and `APP_URL` for on-call paging. Supabase manages `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` inside the Edge Function runtime; never copy the service-role key into CI or browser configuration.
+The alert path requires `PLATFORM_HEALTH_CRON_SECRET` for the scheduled health check/pager and `TERMII_API_KEY` plus `TERMII_SENDER_ID` when an on-call contact requests SMS. The pager queues email through the canonical `email-service`; that function requires `RESEND_API_KEY` and `EMAIL_FROM`. `APP_URL` is optional. Supabase manages `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` inside Edge Functions; never copy the service-role key into CI or browser configuration.
 
 ## Manual evidence
 
