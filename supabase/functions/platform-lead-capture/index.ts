@@ -20,11 +20,9 @@ function json(body: unknown, status: number, origin: string | null): Response {
 }
 
 function clientIp(req: Request): string | null {
-  const direct = req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip')
-  if (direct?.trim()) return direct.trim()
-  // The Supabase edge gateway appends its observed remote address to this list.
-  const forwarded = req.headers.get('x-forwarded-for')
-  return forwarded?.split(',').map((part) => part.trim()).filter(Boolean).at(-1) || null
+  // Supabase's edge gateway sets this header; never trust client-supplied forwarding headers.
+  const ip = req.headers.get('cf-connecting-ip')?.trim()
+  return ip && ip.length <= 64 && !ip.includes(',') && !/\s/.test(ip) ? ip : null
 }
 
 async function hashIp(ip: string, secret: string): Promise<string> {
