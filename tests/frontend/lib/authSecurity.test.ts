@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -25,6 +25,8 @@ describe('trusted auth rate limiter', () => {
     vi.clearAllMocks()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
   })
+
+  afterEach(() => vi.restoreAllMocks())
 
   it('checks through the trusted edge function with normalized email and fixed action', async () => {
     mocks.invoke.mockResolvedValue({
