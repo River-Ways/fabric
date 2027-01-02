@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 634
+    "indexes": 635
   },
   "indexes": [
     {
@@ -3172,6 +3172,11 @@
       "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
       "index": "idx_xp_history_user",
       "table": "xp_history"
+    },
+    {
+      "defined_in": "20270102170000_platform_pager_claim.sql",
+      "index": "platform_incidents_pending_page_idx",
+      "table": "platform_incidents"
     }
   ]
 }
