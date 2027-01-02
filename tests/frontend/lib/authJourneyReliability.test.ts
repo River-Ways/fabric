@@ -15,6 +15,8 @@ describe('authentication journey reliability', () => {
     expect(submit).toMatch(/catch\s*\(/)
     expect(submit).toMatch(/finally\s*\{[\s\S]*setLoading\(false\)/)
     expect(submit).toMatch(/isSupabaseConfigured/)
+    expect(signup).toMatch(/resendLoading/)
+    expect(signup).toMatch(/resendSent/)
   })
 
   it('signin catches rejected requests and always releases its pending state', () => {
