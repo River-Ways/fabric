@@ -12,6 +12,7 @@ import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import { consumeAuthRateLimit, recordAuthFailure, rateLimitMessage } from '../lib/authSecurity'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
 
@@ -90,10 +91,22 @@ export default function Signup() {
   }
 
   const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault(); setConfirmTouched(true); if (!validatePassword()) return
-    setLoading(true); setError(null)
+    e.preventDefault()
+    if (loading) return
+    setConfirmTouched(true)
+    if (!validatePassword()) return
+    setLoading(true)
+    setError(null)
+    const identifier = email.trim().toLowerCase()
+    const limits = { maxAttempts: 5, windowSeconds: 300, lockoutSeconds: 900 }
+    const permission = await consumeAuthRateLimit(identifier, 'signup', limits)
+    if (!permission.allowed) {
+      setError(rateLimitMessage(permission, 'sign-up'))
+      setLoading(false)
+      return
+    }
     const { data: authData, error: signUpError } = await supabase.auth.signUp({
-      email: email.trim(),
+      email: identifier,
       password,
       options: {
         data: {
@@ -108,8 +121,13 @@ export default function Signup() {
       },
     })
     if (signUpError) {
-      const message = signUpError.message || 'Could not create the account. Please try again.'
-      setError(message); setLoading(false); return
+      const recorded = await recordAuthFailure(identifier, 'signup', limits)
+      const message = recorded.allowed
+        ? (signUpError.message || 'Could not create the account. Please try again.')
+        : rateLimitMessage(recorded, 'sign-up')
+      setError(message)
+      setLoading(false)
+      return
     }
     try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
     if (!authData.session) { setStep('success'); setLoading(false); return }
@@ -147,8 +165,30 @@ export default function Signup() {
   }
 
   const handleResendEmail = async () => {
-    try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
-    catch { setError('Failed to resend email') }
+    if (loading) return
+    const identifier = email.trim().toLowerCase()
+    const limits = { maxAttempts: 5, windowSeconds: 300, lockoutSeconds: 900 }
+    const permission = await consumeAuthRateLimit(identifier, 'signup', limits)
+    if (!permission.allowed) {
+      setError(rateLimitMessage(permission, 'verification email'))
+      return
+    }
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email: identifier,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      })
+      if (resendError) {
+        const recorded = await recordAuthFailure(identifier, 'signup', limits)
+        setError(recorded.allowed ? 'Failed to resend email' : rateLimitMessage(recorded, 'verification email'))
+        return
+      }
+      setError(null)
+    } catch {
+      const recorded = await recordAuthFailure(identifier, 'signup', limits)
+      setError(recorded.allowed ? 'Failed to resend email' : rateLimitMessage(recorded, 'verification email'))
+    }
   }
 
   if (step !== 'success' && !entryChoiceDone) {

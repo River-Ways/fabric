@@ -15,9 +15,9 @@ contain, derived from the canonical sources:
 
 Outputs:
   supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
-      - seeds integrity_rules rows (one per contract object) so the DB-side
-        scanner (run_integrity_scan) checks the SAME contract server-side.
+  supabase/contract/production_integrity_seed.sql
+      - a generated reference snapshot for authoring new integrity-seed
+        migrations. Applied migration history is never rewritten.
 
 Classification (used by the verifier + the DB scanner):
   repairable=True            -> missing object may be restored by applying the
@@ -39,7 +39,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
+SEED_MIGRATION = CONTRACT_DIR / "production_integrity_seed.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -128,7 +128,7 @@ RE_FE_EDGE_URL = re.compile(r"/functions/v1/([a-zA-Z0-9_-]+)\b")
 
 # Objects whose absence/mutation is a SECURITY event, never a silent repair.
 SECURITY_NAME_PATTERNS = re.compile(
-    r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
+    r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|platform_lead|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
     r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
     r"member_kind|role_immutability|structural_immutability|audit",
@@ -356,7 +356,7 @@ def main():
         json.dumps(contract, indent=2) + "\n", encoding="utf-8"
     )
 
-    # --- Generate the DB-side integrity seed (same contract, server-side) ---
+    # --- Generate a reference snapshot; never rewrite an already-applied migration. ---
     lines = [
         "-- GENERATED FILE - do not edit by hand.",
         "-- Regenerate with: python3 scripts/generate_contract_manifest.py",
@@ -406,6 +406,7 @@ def main():
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
+    CONTRACT_DIR.mkdir(parents=True, exist_ok=True)
     SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
 
     print(f"contract: {len(objects)} objects "

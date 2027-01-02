@@ -65,6 +65,47 @@ serve(async (req) => {
   })
   await Promise.resolve(supabase.rpc('evaluate_platform_alerts')).catch(() => {})
 
+  // Evaluate thresholds first, then dispatch newly opened critical incidents.
+  // The internal call uses the service-role JWT plus the same cron secret;
+  // the pager independently validates the secret before sending notifications.
+  const pagerSecret = Deno.env.get('PLATFORM_HEALTH_CRON_SECRET')
+  if (pagerSecret) {
+    try {
+      const pagerResponse = await fetch(`${supabaseUrl}/functions/v1/platform-pager`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${serviceKey}`,
+          apikey: serviceKey,
+          'Content-Type': 'application/json',
+          'x-cron-secret': pagerSecret,
+        },
+        body: JSON.stringify({ source: 'platform-health-check' }),
+        signal: AbortSignal.timeout(60_000),
+      })
+      if (!pagerResponse.ok) {
+        await supabase.rpc('log_platform_error', {
+          p_source: 'automation',
+          p_severity: 'error',
+          p_message: 'Platform pager invocation failed',
+          p_source_detail: 'platform-health-check.platform-pager',
+          p_business_id: null,
+          p_stack: null,
+          p_client_event_id: crypto.randomUUID(),
+        })
+      }
+    } catch {
+      await supabase.rpc('log_platform_error', {
+        p_source: 'automation',
+        p_severity: 'error',
+        p_message: 'Platform pager invocation failed',
+        p_source_detail: 'platform-health-check.platform-pager',
+        p_business_id: null,
+        p_stack: null,
+        p_client_event_id: crypto.randomUUID(),
+      })
+    }
+  }
+
   return new Response(JSON.stringify({ checked: 1, results: [{ integration: 'supabase', status: supa.status, writeError: error?.message ?? null }] }), {
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   })

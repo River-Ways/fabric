@@ -52,6 +52,19 @@ Deno.serve(async (req) => {
 
   const admin = createClient(url, serviceKey)
 
+  async function reportPaymentFailure(detail: string, businessId: string | null = null): Promise<void> {
+    const { error } = await admin.rpc('log_platform_error', {
+      p_source: 'webhook',
+      p_severity: 'error',
+      p_message: 'Paystack payment verification or settlement failed',
+      p_source_detail: `payment.paystack.${detail}`,
+      p_business_id: businessId,
+      p_stack: null,
+      p_client_event_id: crypto.randomUUID(),
+    })
+    if (error) console.error('payment failure alert ingest failed', error.code || 'unknown')
+  }
+
   const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
   const {
     data: { user },
@@ -74,7 +87,7 @@ Deno.serve(async (req) => {
     .eq('provider', 'paystack')
     .eq('provider_reference', reference)
     .limit(1)
-  if (ledgerError) return json({ error: 'Could not read payment ledger' }, 500, origin)
+  if (ledgerError) { await reportPaymentFailure('ledger-read'); return json({ error: 'Could not read payment ledger' }, 500, origin) }
 
   const ledger = ledgerRows?.[0]
   if (!ledger) return json({ error: 'Unknown reference' }, 404, origin)
@@ -95,11 +108,13 @@ Deno.serve(async (req) => {
       { headers: { Authorization: `Bearer ${secret}` } },
     )
   } catch {
+    await reportPaymentFailure('verification-timeout', ledger.business_id)
     return json({ error: 'Paystack verification timed out' }, 504, origin)
   }
 
   const verifyBody = await verifyRes.json().catch(() => null)
   if (!verifyRes.ok || !verifyBody?.status) {
+    await reportPaymentFailure('provider-verification', ledger.business_id)
     return json({ error: 'Paystack verification failed' }, 502, origin)
   }
 
@@ -121,6 +136,7 @@ Deno.serve(async (req) => {
     amount < requestedAmount ||
     currency !== String(ledger.currency)
   ) {
+    await reportPaymentFailure('amount-currency-mismatch', ledger.business_id)
     return json({ error: 'Payment amount or currency mismatch', reference }, 409, origin)
   }
 
@@ -200,7 +216,7 @@ Deno.serve(async (req) => {
           )
           .select()
           .single()
-        if (subError) return json({ error: 'Could not activate subscription' }, 500, origin)
+        if (subError) { await reportPaymentFailure('subscription-activation', ledger.business_id); return json({ error: 'Could not activate subscription' }, 500, origin) }
 
         const { data: existingPayment } = await admin
           .from('subscription_payments')
@@ -220,6 +236,7 @@ Deno.serve(async (req) => {
             paid_at: paidAt,
           })
           if (error && error.code !== '23505') {
+            await reportPaymentFailure('subscription-ledger-write', ledger.business_id)
             return json({ error: 'Could not record subscription payment' }, 500, origin)
           }
         }
@@ -247,7 +264,7 @@ Deno.serve(async (req) => {
               })
               .eq('id', invoiceId)
               .eq('business_id', ledger.business_id)
-            if (error) return json({ error: 'Could not update invoice' }, 500, origin)
+            if (error) { await reportPaymentFailure('invoice-update', ledger.business_id); return json({ error: 'Could not update invoice' }, 500, origin) }
           }
         }
 
@@ -277,12 +294,14 @@ Deno.serve(async (req) => {
             idempotency_key: `paystack:${reference}`,
           })
           if (error && error.code !== '23505') {
+            await reportPaymentFailure('accounting-write', ledger.business_id)
             return json({ error: 'Could not record accounting payment' }, 500, origin)
           }
         }
       }
     }
   } else if (['failed', 'abandoned', 'reversed'].includes(providerStatus)) {
+    await reportPaymentFailure(`provider-${providerStatus}`, ledger.business_id)
     await admin
       .from('payment_transactions')
       .update({

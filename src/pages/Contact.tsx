@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import MarketingFooter from '../components/MarketingFooter'
+import ContactForm from '../components/ContactForm'
 import { ArrowLeft, HelpCircle } from 'lucide-react'
 import { AvenizeMark } from '../components/AvenizeMark'
 
@@ -23,18 +24,17 @@ export default function Contact() {
             <AvenizeMark size={38} aria-label="Avenize" className="text-[var(--av-primary)]" />
           </div>
           <h2 className="text-2xl font-semibold tracking-tight text-[var(--av-text)] mb-3">How can we help?</h2>
-          <p className="text-[var(--av-text-secondary)] mb-4 max-w-xl mx-auto leading-7">
-            We want to make sure every message reaches a monitored team. Our verified contact form is being prepared; until it is ready, the Help Center is the safest place to start.
+          <p className="text-[var(--av-text-secondary)] mb-6 max-w-xl mx-auto leading-7">
+            Send our team a message. We will use your details to respond to your enquiry.
           </p>
-          <p className="text-sm text-[var(--av-text-muted)] mb-8 max-w-xl mx-auto">
-            Please do not send payment details, passwords, or other sensitive information through an unverified channel.
+          <div className="max-w-md mx-auto mb-6">
+            <ContactForm />
+          </div>
+          <p className="text-sm text-[var(--av-text-muted)] max-w-xl mx-auto">
+            Please do not include payment details, passwords, or other sensitive information.
           </p>
-          <Link
-            to="/knowledge"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-text)] text-white rounded-xl font-medium hover:bg-black/90 transition"
-          >
-            <HelpCircle size={18} />
-            Visit Help Center
+          <Link to="/knowledge" className="mt-6 inline-flex items-center justify-center gap-2 text-sm font-medium text-[var(--av-primary)] hover:underline">
+            <HelpCircle size={16} /> Visit Help Center
           </Link>
         </section>
       </main>

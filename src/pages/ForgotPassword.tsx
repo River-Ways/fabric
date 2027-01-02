@@ -2,6 +2,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { consumeAuthRateLimit, recordAuthFailure, rateLimitMessage } from '../lib/authSecurity'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -11,15 +12,25 @@ export default function ForgotPassword() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    if (loading) return
     setLoading(true)
     setError(null)
+    const identifier = email.trim().toLowerCase()
+    const limits = { maxAttempts: 5, windowSeconds: 300, lockoutSeconds: 900 }
+    const permission = await consumeAuthRateLimit(identifier, 'password_reset', limits)
+    if (!permission.allowed) {
+      setError(rateLimitMessage(permission, 'password reset'))
+      setLoading(false)
+      return
+    }
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    const { error } = await supabase.auth.resetPasswordForEmail(identifier, {
       redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
     })
 
     if (error) {
-      setError(error.message)
+      const recorded = await recordAuthFailure(identifier, 'password_reset', limits)
+      setError(recorded.allowed ? error.message : rateLimitMessage(recorded, 'password reset'))
       setLoading(false)
     } else {
       setSuccess(true)
