@@ -406,7 +406,8 @@ def main():
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
-    CONTRACT_DIR.mkdir(parents=True, exist_ok=True)\n    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    CONTRACT_DIR.mkdir(parents=True, exist_ok=True)
+    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "
