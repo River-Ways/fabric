@@ -10,7 +10,7 @@ import {
   type UserMfaRow,
 } from '../lib/mfa'
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
-import { logSecurityEvent } from '../lib/authSecurity'
+import { checkAuthRateLimit, recordAuthFailure, resetAuthRateLimit, rateLimitMessage, logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
 import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
@@ -128,13 +128,24 @@ export default function Login() {
     setLoading(true)
     setError(null)
     const identifier = email.trim().toLowerCase()
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) {
-      logSecurityEvent('login_failed', identifier, false, { reason: error.message })
-      setError(error.message)
+    const limits = { maxAttempts: 5, windowSeconds: 300, lockoutSeconds: 900 }
+    const permission = await checkAuthRateLimit(identifier, 'login', limits)
+    if (!permission.allowed) {
+      setError(rateLimitMessage(permission, 'sign-in'))
       setLoading(false)
       return
     }
+
+    const { data, error } = await supabase.auth.signInWithPassword({ email: identifier, password })
+    if (error) {
+      const recorded = await recordAuthFailure(identifier, 'login', limits)
+      logSecurityEvent('login_failed', identifier, false, { reason: 'invalid_credentials' })
+      setError(recorded.allowed ? error.message : rateLimitMessage(recorded, 'sign-in'))
+      setLoading(false)
+      return
+    }
+
+    await resetAuthRateLimit(identifier, 'login')
     if (data.session) {
       const mfa = await getUserMfa(data.session)
       if (mfaRequired(mfa)) {
