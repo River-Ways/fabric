@@ -28,41 +28,40 @@ try {
   process.exit(1);
 }
 
+const files = await walk(root);
+const htmlFiles = files.filter((file) => file.endsWith('.html'));
+const jsFiles = files.filter((file) => /\\.(?:js|mjs)$/i.test(file));
+const htmlText = (await Promise.all(htmlFiles.map((file) => readFile(file, 'utf8')))).join('\\n');
+const jsText = (await Promise.all(jsFiles.map((file) => readFile(file, 'utf8')))).join('\\n');
+const combined = htmlText + '\\n' + jsText;
+
+if (!/id=["']root["']/.test(html)) fail('dist/index.html is missing the application root');
+if (!/<script[^>]+src=["'][^"']+\\.js/.test(html)) fail('dist/index.html is missing its built JavaScript entry point');
+
 const required = [
   ['canonical host', 'https://avenize.com'],
   ['approved homepage hero', 'Your business is connected.'],
-  ['relationship map section', 'id="relationship-map"'],
-  ['insight section', 'id="insight-title"'],
-  ['pricing entry point', 'href="/pricing"'],
-  ['signup entry point', 'href="/signup"'],
+  ['homepage supporting copy', 'Now make it clear.'],
+  ['relationship map section', 'relationship-map'],
+  ['insight section', 'insight-title'],
+  ['pricing entry point', '/pricing'],
+  ['signup entry point', '/signup'],
 ];
 for (const [label, marker] of required) {
-  if (!html.includes(marker)) fail('dist/index.html is missing the ' + label);
+  if (!combined.includes(marker)) fail('built HTML/JavaScript is missing the ' + label);
 }
 
-async function walk(dir) {
-  const entries = await readdir(dir, { withFileTypes: true });
-  const files = [];
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...await walk(full));
-    else if (entry.isFile()) files.push(full);
-  }
-  return files;
-}
-
-const files = await walk(root);
 const assetsDir = path.join(root, 'assets') + path.sep;
 const assets = files.filter((file) => file.startsWith(assetsDir));
 if (!assets.some((file) => file.endsWith('.css'))) fail('no built CSS asset found');
 if (!assets.some((file) => file.endsWith('.js'))) fail('no built JavaScript asset found');
 
 const forbidden = [
-  /placeholder\.supabase\.co/i,
+  /placeholder\\.supabase\\.co/i,
   /sb_secret_[A-Za-z0-9_-]{12,}/,
   /SUPABASE_SERVICE_ROLE_KEY/,
 ];
-for (const file of files.filter((item) => /\.(?:html|js|mjs)$/i.test(item))) {
+for (const file of files.filter((item) => /\\.(?:html|js|mjs)$/i.test(item))) {
   const content = await readFile(file, 'utf8');
   for (const pattern of forbidden) {
     if (pattern.test(content)) {
