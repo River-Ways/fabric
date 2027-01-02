@@ -45,30 +45,30 @@ export default function UpdatePassword() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    
-    if (!sessionReady) return
-    if (!validatePassword()) return
-    
+    if (!sessionReady || loading || !validatePassword()) return
+
     setLoading(true)
     setError(null)
+    try {
+      const passwordCheck = await checkPasswordCompromised(password)
+      const passwordSecurityError = passwordSecurityMessage(passwordCheck)
+      if (passwordSecurityError) {
+        setError(passwordSecurityError)
+        return
+      }
 
-    const passwordCheck = await checkPasswordCompromised(password)
-    const passwordSecurityError = passwordSecurityMessage(passwordCheck)
-    if (passwordSecurityError) {
-      setError(passwordSecurityError)
-      setLoading(false)
-      return
-    }
-
-    const { error } = await supabase.auth.updateUser({
-      password,
-    })
-
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-    } else {
+      const { error: updateError } = await supabase.auth.updateUser({ password })
+      if (updateError) {
+        setError(updateError.message || 'We could not update your password. Please try again.')
+        return
+      }
       setSuccess(true)
+    } catch (err) {
+      console.error('Password update failed:', err)
+      setError(err instanceof Error && err.message
+        ? err.message
+        : 'We could not update your password. Check your connection and try again.')
+    } finally {
       setLoading(false)
     }
   }
