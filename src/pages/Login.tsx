@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { AvenizeMark } from '../components/AvenizeMark'
 import GoogleMark from '../components/GoogleMark'
@@ -134,6 +134,7 @@ export default function Login() {
     setError(null)
     const identifier = email.trim().toLowerCase()
     try {
+      if (!isSupabaseConfigured) { setError('Account services are temporarily unavailable. Please try again later.'); return }
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email: identifier,
         password,
@@ -166,6 +167,7 @@ export default function Login() {
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
     setOauthLoading(provider)
     setError(null)
+    if (!isSupabaseConfigured) { setError('Account services are temporarily unavailable. Please try again later.'); setOauthLoading(null); return }
     // OAuth leaves this document; preserve the validated internal destination
     // in the same-origin tab session until AuthCallback consumes it.
     persistPendingPostLoginDestination(searchParams.get('redirect'))
