@@ -2,7 +2,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { checkAuthRateLimit, recordAuthFailure, resetAuthRateLimit, rateLimitMessage } from '../lib/authSecurity'
+import { consumeAuthRateLimit, recordAuthFailure, rateLimitMessage } from '../lib/authSecurity'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -17,7 +17,7 @@ export default function ForgotPassword() {
     setError(null)
     const identifier = email.trim().toLowerCase()
     const limits = { maxAttempts: 5, windowSeconds: 300, lockoutSeconds: 900 }
-    const permission = await checkAuthRateLimit(identifier, 'password_reset', limits)
+    const permission = await consumeAuthRateLimit(identifier, 'password_reset', limits)
     if (!permission.allowed) {
       setError(rateLimitMessage(permission, 'password reset'))
       setLoading(false)
@@ -33,7 +33,6 @@ export default function ForgotPassword() {
       setError(recorded.allowed ? error.message : rateLimitMessage(recorded, 'password reset'))
       setLoading(false)
     } else {
-      await resetAuthRateLimit(identifier, 'password_reset')
       setSuccess(true)
       setLoading(false)
     }
