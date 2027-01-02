@@ -45,6 +45,18 @@ The live security probe performs test-account sign-ins and reads known fixture r
 
 The alert path requires `PLATFORM_HEALTH_CRON_SECRET` for the scheduled health check/pager and `TERMII_API_KEY` plus `TERMII_SENDER_ID` when an on-call contact requests SMS. The pager queues email through the canonical `email-service`; that function requires `RESEND_API_KEY` and `EMAIL_FROM`. `APP_URL` is optional. Supabase manages `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` inside Edge Functions; never copy the service-role key into CI or browser configuration.
 
+## Run from GitHub (including mobile)
+
+After the workflow is merged, open **Actions → Production Ads Gate → Run workflow**. Enter the exact commit SHA deployed to production. The workflow checks out that release's source and loads the current `ads-gate-evidence.json` plus `evidence/` from `main`, then uploads the report as a short-lived artifact.
+
+Configure these repository environment secrets under the `production` environment:
+- `GATE_SUPABASE_URL`
+- `GATE_SUPABASE_ANON_KEY` (publishable/anon key only)
+- `GATE_A_EMAIL`, `GATE_A_PASSWORD`
+- `GATE_B_EMAIL`, `GATE_B_PASSWORD`
+
+The workflow never accepts a service-role key. Use GitHub's mobile Actions interface to run it; a laptop is not required.
+
 ## Manual evidence
 
 The runner prints the exact manual evidence IDs it requires. Record one result for each ID in `ads-gate-evidence.json`:
