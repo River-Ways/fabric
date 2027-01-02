@@ -166,8 +166,31 @@ export default function Signup() {
   }
 
   const handleResendEmail = async () => {
-    try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
-    catch { setError('Failed to resend email') }
+    if (loading) return
+    const identifier = email.trim().toLowerCase()
+    const limits = { maxAttempts: 5, windowSeconds: 300, lockoutSeconds: 900 }
+    const permission = await checkAuthRateLimit(identifier, 'signup', limits)
+    if (!permission.allowed) {
+      setError(rateLimitMessage(permission, 'verification email'))
+      return
+    }
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: 'signup',
+        email: identifier,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      })
+      if (resendError) {
+        const recorded = await recordAuthFailure(identifier, 'signup', limits)
+        setError(recorded.allowed ? 'Failed to resend email' : rateLimitMessage(recorded, 'verification email'))
+        return
+      }
+      await resetAuthRateLimit(identifier, 'signup')
+      setError(null)
+    } catch {
+      const recorded = await recordAuthFailure(identifier, 'signup', limits)
+      setError(recorded.allowed ? 'Failed to resend email' : rateLimitMessage(recorded, 'verification email'))
+    }
   }
 
   if (step !== 'success' && !entryChoiceDone) {
