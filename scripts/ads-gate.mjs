@@ -155,7 +155,7 @@ manual(1, 'lead-failure', 'failed lead submission displays an error and preserve
 // 2. Security — verify the trusted rate-limit boundary and live tenant isolation.
 const authSecurity = file('src/lib/authSecurity.ts')
 if (!authSecurity) add(2, 'rate-limit-source', 'NOT TESTED', 'src/lib/authSecurity.ts missing')
-else if (/FAIL_OPEN/.test(authSecurity) || !/const FAIL_CLOSED\s*:\s*RateLimitVerdict\s*=\s*\\{\s*allowed:\s*false/.test(authSecurity)
+else if (/FAIL_OPEN/.test(authSecurity) || !/const FAIL_CLOSED\s*:\s*RateLimitVerdict\s*=\s*\{\s*allowed:\s*false/.test(authSecurity)
   || /return\s+FAIL_OPEN/.test(authSecurity) || !authSecurity.includes('return FAIL_CLOSED')) {
   add(2, 'rate-limit-source', 'FAIL', 'rate-limit helper does not fail closed on unavailable or malformed checks')
 } else add(2, 'rate-limit-source', 'PASS', 'rate-limit helper has a deny-by-default verdict')
