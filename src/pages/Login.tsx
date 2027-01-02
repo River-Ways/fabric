@@ -125,6 +125,7 @@ export default function Login() {
 
   const handleSubmit = async (e: FormEvent | KeyboardEvent<HTMLInputElement>) => {
     e.preventDefault()
+    if (loading) return
     setLoading(true)
     setError(null)
     const identifier = email.trim().toLowerCase()
