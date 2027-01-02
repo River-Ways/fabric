@@ -82,11 +82,24 @@ Deno.serve(async (req) => {
   if (!ip || !url || !serviceKey) return json({ error: 'Lead service is temporarily unavailable' }, 503, origin)
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } })
+
+  async function reportLeadFailure(detail: string): Promise<void> {
+    const { error } = await admin.rpc('log_platform_error', {
+      p_source: 'edge-function',
+      p_severity: 'error',
+      p_message: 'Website lead capture failed',
+      p_source_detail: detail,
+      p_business_id: null,
+      p_stack: null,
+      p_client_event_id: crypto.randomUUID(),
+    })
+    if (error) console.error('lead failure alert ingest failed', error.code || 'unknown')
+  }
   const identifier = await hashIp(ip, serviceKey)
   const { data: limitRows, error: limitError } = await admin.rpc('consume_platform_lead_rate_limit', {
     p_identifier: identifier,
   })
-  if (limitError) return json({ error: 'Lead service is temporarily unavailable' }, 503, origin)
+  if (limitError) { await reportLeadFailure('platform-lead-capture.rate-limit'); return json({ error: 'Lead service is temporarily unavailable' }, 503, origin) }
   const limit = Array.isArray(limitRows) ? limitRows[0] : limitRows
   if (!limit || typeof limit.allowed !== 'boolean') return json({ error: 'Lead service is temporarily unavailable' }, 503, origin)
   if (!limit.allowed) return json({ error: 'Too many messages. Please try again later.' }, 429, origin)
@@ -99,6 +112,7 @@ Deno.serve(async (req) => {
     p_source: source || 'direct',
   })
   if (error) {
+    await reportLeadFailure('platform-lead-capture.persistence')
     console.error('platform lead insert failed', error.code || 'unknown')
     return json({ error: 'Your message could not be sent. Please try again.' }, 500, origin)
   }
