@@ -46,63 +46,53 @@ function warnUnavailable(name: string, error: unknown) {
   console.warn(`[authSecurity] ${name} unavailable; authentication is blocked:`, error)
 }
 
+async function callTrustedRateLimiter(
+  identifier: string,
+  action: 'login' | 'signup' | 'password_reset',
+  operation: 'check' | 'failure' | 'success',
+): Promise<RateLimitVerdict> {
+  try {
+    const { data, error } = await supabase.functions.invoke('auth-rate-limit', {
+      body: { email: identifier, action, operation },
+    })
+    if (error) {
+      warnUnavailable('auth-rate-limit edge function', error.message)
+      return FAIL_CLOSED
+    }
+    const verdict = normalizeRateLimitRows(data)
+    if (!verdict) {
+      warnUnavailable('auth-rate-limit edge function', 'malformed response')
+      return FAIL_CLOSED
+    }
+    return verdict
+  } catch (err) {
+    warnUnavailable('auth-rate-limit edge function', err)
+    return FAIL_CLOSED
+  }
+}
+
 export async function checkAuthRateLimit(
   identifier: string,
   action: 'login' | 'signup' | 'password_reset',
-  opts: RateLimitOptions,
+  _opts: RateLimitOptions,
 ): Promise<RateLimitVerdict> {
-  try {
-    const { data, error } = await supabase.rpc('check_auth_rate_limit', {
-      p_identifier: identifier,
-      p_action: action,
-      p_max_attempts: opts.maxAttempts,
-      p_window_seconds: opts.windowSeconds,
-      p_lockout_seconds: opts.lockoutSeconds,
-    })
-    if (error) {
-      warnUnavailable('check_auth_rate_limit', error.message)
-      return FAIL_CLOSED
-    }
-    return normalizeRateLimitRows(data) ?? FAIL_CLOSED
-  } catch (err) {
-    warnUnavailable('check_auth_rate_limit', err)
-    return FAIL_CLOSED
-  }
+  return callTrustedRateLimiter(identifier, action, 'check')
 }
 
 export async function recordAuthFailure(
   identifier: string,
   action: 'login' | 'signup' | 'password_reset',
-  opts: RateLimitOptions,
+  _opts: RateLimitOptions,
 ): Promise<RateLimitVerdict> {
-  try {
-    const { data, error } = await supabase.rpc('record_auth_failure', {
-      p_identifier: identifier,
-      p_action: action,
-      p_max_attempts: opts.maxAttempts,
-      p_window_seconds: opts.windowSeconds,
-      p_lockout_seconds: opts.lockoutSeconds,
-    })
-    if (error) {
-      warnUnavailable('record_auth_failure', error.message)
-      return FAIL_CLOSED
-    }
-    return normalizeRateLimitRows(data) ?? FAIL_CLOSED
-  } catch (err) {
-    warnUnavailable('record_auth_failure', err)
-    return FAIL_CLOSED
-  }
+  return callTrustedRateLimiter(identifier, action, 'failure')
 }
 
 export async function resetAuthRateLimit(
   identifier: string,
   action: 'login' | 'signup' | 'password_reset',
 ): Promise<void> {
-  try {
-    await supabase.rpc('reset_auth_rate_limit', { p_identifier: identifier, p_action: action })
-  } catch {
-    // Best-effort cleanup after a successful authentication.
-  }
+  const verdict = await callTrustedRateLimiter(identifier, action, 'success')
+  if (!verdict.allowed) warnUnavailable('auth-rate-limit reset', 'unable to clear successful authentication bucket')
 }
 
 export function logSecurityEvent(
