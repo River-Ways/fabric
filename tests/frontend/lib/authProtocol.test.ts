@@ -80,7 +80,12 @@ describe('normalizeRateLimitRows — PostgREST TABLE shape', () => {
     expect(normalizeRateLimitRows({ allowed: true, attempts: 0, retry_after: 0 })?.allowed).toBe(true)
   })
 
-  it('returns null for unusable shapes (caller fails open)', () => {
+  it('reads the trusted Edge Function response shape', () => {
+    expect(normalizeRateLimitRows({ allowed: false, attempts: 5, retryAfterSeconds: 900 }))
+      .toEqual({ allowed: false, attempts: 5, retryAfterSeconds: 900 })
+  })
+
+  it('returns null for unusable shapes (caller fails closed)', () => {
     expect(normalizeRateLimitRows(null)).toBeNull()
     expect(normalizeRateLimitRows([])).toBeNull()
     expect(normalizeRateLimitRows([{ allowed: 'yes' }])).toBeNull()
