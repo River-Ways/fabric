@@ -28,6 +28,17 @@ try {
   process.exit(1);
 }
 
+async function walk(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const result = [];
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) result.push(...await walk(full));
+    else if (entry.isFile()) result.push(full);
+  }
+  return result;
+}
+
 const files = await walk(root);
 const htmlFiles = files.filter((file) => file.endsWith('.html'));
 const jsFiles = files.filter((file) => /\\.(?:js|mjs)$/i.test(file));
