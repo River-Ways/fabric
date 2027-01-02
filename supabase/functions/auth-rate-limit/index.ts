@@ -88,11 +88,8 @@ Deno.serve(async (req) => {
     return response({ error: 'Invalid rate-limit operation' }, 400, origin)
   }
 
-  // Supabase's edge gateway supplies the connecting address. Prefer its
-  // normalized headers; for X-Forwarded-For use the final proxy-appended hop.
+  // Supabase's edge gateway sets cf-connecting-ip. Never trust client-supplied forwarding headers.
   const ip = req.headers.get('cf-connecting-ip')?.trim()
-    || req.headers.get('x-real-ip')?.trim()
-    || req.headers.get('x-forwarded-for')?.split(',').map((part) => part.trim()).filter(Boolean).at(-1)
   if (!ip || ip.length > 128) return response({ error: 'Trusted client address unavailable' }, 503, origin)
 
   const url = Deno.env.get('SUPABASE_URL')
