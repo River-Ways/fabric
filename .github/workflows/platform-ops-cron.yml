@@ -19,6 +19,9 @@ on:
     - cron: '17 4 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: platform-ops-cron-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
