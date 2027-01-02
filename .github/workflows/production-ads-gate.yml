@@ -1,0 +1,56 @@
+name: Production Ads Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Exact commit SHA currently deployed to production
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  production-ads-gate:
+    name: Six-criterion production certification
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 20
+    env:
+      GATE_SUPABASE_URL: ${{ secrets.GATE_SUPABASE_URL }}
+      GATE_SUPABASE_ANON_KEY: ${{ secrets.GATE_SUPABASE_ANON_KEY }}
+      GATE_A_EMAIL: ${{ secrets.GATE_A_EMAIL }}
+      GATE_A_PASSWORD: ${{ secrets.GATE_A_PASSWORD }}
+      GATE_B_EMAIL: ${{ secrets.GATE_B_EMAIL }}
+      GATE_B_PASSWORD: ${{ secrets.GATE_B_PASSWORD }}
+      GATE_TEST_ACCOUNTS: yes
+      GATE_RELEASE: ${{ inputs.release_sha }}
+    steps:
+      - name: Checkout exact release source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.release_sha }}
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run production gate and preserve report
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/ads-gate.mjs 2>&1 | tee ads-gate-report.txt
+      - name: Upload gate report and human evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: production-ads-gate-${{ inputs.release_sha }}
+          path: |
+            ads-gate-report.txt
+            ads-gate-evidence.json
+            evidence/
+          if-no-files-found: warn
+          retention-days: 7
