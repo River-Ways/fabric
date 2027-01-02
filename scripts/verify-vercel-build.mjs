@@ -69,7 +69,7 @@ if (!assets.some((file) => file.endsWith('.js'))) fail('no built JavaScript asse
 
 const forbidden = [
   /placeholder\\.supabase\\.co/i,
-  /sb_secret_[A-Za-z0-9_-]{12,}/,
+  new RegExp(['sb', '_secret_'].join('') + '[A-Za-z0-9_-]{12,}'),
   /SUPABASE_SERVICE_ROLE_KEY/,
 ];
 for (const file of files.filter((item) => /\\.(?:html|js|mjs)$/i.test(item))) {
