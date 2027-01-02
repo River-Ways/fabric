@@ -53,7 +53,7 @@ async function callTrustedRateLimiter(
 ): Promise<RateLimitVerdict> {
   try {
     const { data, error } = await supabase.functions.invoke('auth-rate-limit', {
-      body: { email: identifier, action, operation },
+      body: { email: identifier.trim().toLowerCase(), action, operation },
     })
     if (error) {
       warnUnavailable('auth-rate-limit edge function', error.message)
