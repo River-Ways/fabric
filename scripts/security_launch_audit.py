@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EXCLUDE = {'.git', 'node_modules', 'dist', 'coverage', '.next', '.local-audit'}
+EXCLUDE = {'.git', 'node_modules', 'dist', 'coverage', '.next', '.local-audit', 'tesseract'}  # generated OCR/WASM runtime, not credential-bearing source
 SELF_EXCLUDE = {'scripts/security_launch_audit.py', '.github/workflows/security-launch.yml'}
 TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml','.yaml','.env','.toml','.txt'}
 SOURCE_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs'}
