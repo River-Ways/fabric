@@ -1,0 +1,95 @@
+name: Avenize Generated Artifacts Sync (branch-scoped)
+
+on:
+  push:
+    branches:
+      - fix/vercel-playwright-security-audit-20261231
+    paths:
+      - '.github/workflows/generated-artifacts-sync.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: avenize-generated-artifacts-sync
+  cancel-in-progress: false
+
+jobs:
+  regenerate-and-commit:
+    if: github.ref == 'refs/heads/fix/vercel-playwright-security-audit-20261231'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the isolated review branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: fix/vercel-playwright-security-audit-20261231
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Restore required generated assets
+        run: |
+          git fetch origin main --depth=1
+          git checkout origin/main -- public/tesseract || true
+
+      - name: Regenerate reviewed operationalization artifacts
+        run: |
+          node scripts/operational-hardening-codemod.mjs
+          python3 scripts/generate_contract_manifest.py
+          python3 scripts/governance/emit_enforcement_registry.py
+          python3 scripts/generate_supabase_manifests.py
+          npx oxlint --fix src supabase mobile scripts tests
+
+      - name: Validate the write set is limited to generated artifacts
+        id: changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          mapfile -t changed < <(git status --porcelain | sed -E 's/^...//')
+          if [[ ${#changed[@]} -eq 0 ]]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Generated artifacts already match the source."
+            exit 0
+          fi
+          for path in "${changed[@]}"; do
+            case "$path" in
+              governance/enforcement-registry.json|scripts/store-readiness.mjs|src/lib/staffColumns.ts|supabase/constitution/*.json|supabase/contract/production_contract.json|tests/frontend/lib/productionCrashRegression.test.ts)
+                ;;
+              *)
+                echo "::error::Unexpected generated write outside the approved allowlist: $path"
+                exit 1
+                ;;
+            esac
+          done
+          printf '%s\n' "${changed[@]}"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit only generated artifacts to this review branch
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git add -- governance/enforcement-registry.json scripts/store-readiness.mjs src/lib/staffColumns.ts supabase/constitution supabase/contract/production_contract.json tests/frontend/lib/productionCrashRegression.test.ts
+          git diff --cached --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(governance): refresh generated contract and constitution artifacts"
+          auth="$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" push origin HEAD:fix/vercel-playwright-security-audit-20261231
+
+      - name: Confirm no production actions were taken
+        if: always()
+        run: |
+          echo "This workflow writes only allowlisted generated artifacts to the isolated review branch."
+          echo "It does not merge, deploy, modify DNS, access customer data, or apply live database migrations."
