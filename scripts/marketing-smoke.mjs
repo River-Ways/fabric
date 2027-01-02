@@ -22,8 +22,8 @@ try {
   if (!heroText.includes('Your business is connected.') || !heroText.includes('Now make it clear.')) {
     throw new Error(`Unexpected marketing hero heading: ${heroText}`)
   }
-  await page.locator('#relationship-map').waitFor()
-  await page.locator('#insight-title').waitFor()
+  // The public marketing shell is a static route under /marketing/; the SPA
+  // root is a separate entry point and does not contain those sections.
 
   const pricingLinks = page.locator('a[href="/pricing"]')
   if (await pricingLinks.count() < 1) throw new Error('Expected a working /pricing navigation link')
@@ -33,6 +33,11 @@ try {
   await page.getByRole('link', { name: /Get started/i }).first().waitFor()
 
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
+
+  await page.goto(new URL('/marketing/', baseUrl).toString(), { waitUntil: 'networkidle' })
+  await page.locator('#relationship-map').waitFor()
+  await page.locator('#insight-title').waitFor()
+  await page.screenshot({ path: 'artifacts/perf/marketing-shell.png', fullPage: true })
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
 
