@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
       const { error } = await client.rpc('reset_auth_rate_limit', {
         p_identifier: bucket.identifier, p_action: action,
       })
-      if (error) return response({ error: 'Rate-limit service unavailable' }, 503, origin)
+      if (error) { await reportRateLimitUnavailable(); return response({ error: 'Rate-limit service unavailable' }, 503, origin) }
     }
     return response({ allowed: true, attempts: 0, retryAfterSeconds: 0 }, 200, origin)
   }
