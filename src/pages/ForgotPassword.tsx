@@ -11,18 +11,24 @@ export default function ForgotPassword() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    if (loading) return
     setLoading(true)
     setError(null)
-
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
-    })
-
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-    } else {
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+        redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
+      })
+      if (resetError) {
+        setError(resetError.message || 'We could not send the reset email. Please try again.')
+        return
+      }
       setSuccess(true)
+    } catch (err) {
+      console.error('Password recovery request failed:', err)
+      setError(err instanceof Error && err.message
+        ? err.message
+        : 'We could not send the reset email. Check your connection and try again.')
+    } finally {
       setLoading(false)
     }
   }
