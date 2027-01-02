@@ -1,0 +1,9 @@
+# Database availability probe (no credential read, no install attempted)
+# recorded 2027-01-02T07:04:16Z on e65e062ed40f25c046407f5cbd9298deebdd1c7f
+
+psql         ABSENT
+pg_isready   ABSENT
+postgres     ABSENT
+initdb       ABSENT
+docker       present: /usr/bin/docker
+docker info  exit=1 out=failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: c

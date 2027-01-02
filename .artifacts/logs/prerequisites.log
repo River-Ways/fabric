@@ -1,0 +1,14 @@
+# Prerequisites and privileges (static ordering review)
+# recorded 2027-01-02T07:04:16Z on e65e062ed40f25c046407f5cbd9298deebdd1c7f
+
+extension declarations in chain (order matters; shim provides only what bare pg15 lacks):
+  pg_net     first in 051_pg_net_pg_cron_scheduled_automations.sql  guarded_by_DO_block=True
+  pg_cron    first in 051_pg_net_pg_cron_scheduled_automations.sql  guarded_by_DO_block=True
+  pg_cron    first in 051_pg_net_pg_cron_scheduled_automations.sql  guarded_by_DO_block=True
+  pgcrypto   first in 20260101000014_api_key_gateway.sql  guarded_by_DO_block=False
+  postgis    first in 20260817110000_presence_field_schema.sql  guarded_by_DO_block=True
+  pg_cron    first in 20260821143000_schedule_integrity_auto_repair.sql  guarded_by_DO_block=True
+  pg_net     first in 20260909232500_move_pg_net_extension_to_extensions_schema.sql  guarded_by_DO_block=False
+shim roles: anon, authenticated, service_role
+shim extensions: ltree, pgcrypto
+shim is applied before migrations by CI; static review only - live grant ordering NOT verified

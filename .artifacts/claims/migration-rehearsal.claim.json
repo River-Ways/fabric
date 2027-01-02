@@ -1,0 +1,31 @@
+{
+  "schema": "avenize.automation-claim.v1",
+  "automation": "C - Database and migration safety rehearsal",
+  "claim_status": "blocked",
+  "status": "blocked",
+  "claimed_at": "2027-01-02T07:04:16Z",
+  "released_at": "2027-01-02T07:04:16Z",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "owner": "openhands-automation-C",
+  "result": "PARTIAL",
+  "evidence_path": ".artifacts/migration-rehearsal.json",
+  "completed": [
+    "scope match against the approved snapshot (13 entries, order + sha256) - exit 0",
+    "convergence guard suite - guards passed: 21 | failed: 0 - exit 0",
+    "independent negative controls - 10 passed, exit 0",
+    "static missing-object analysis - exit 0; repair coverage - exit 0",
+    "static prerequisite/privilege ordering review (extensions behind DO/EXCEPTION, shim roles)",
+    "CI wiring review - validator executed by no job; existing fix PR #1184 still unmerged, no duplicate opened"
+  ],
+  "not_completed": [
+    "disposable PostgreSQL 15 provision (no database in sandbox)",
+    "shim + full migration chain apply (check_migration_apply.py needs psql)",
+    "idempotency replay",
+    "live missing-object fixture",
+    "live prerequisite/privilege proof",
+    "tests/database/*.sql suites (out of scope per the run contract)"
+  ],
+  "why_blocked": "psql, pg_isready, postgres and initdb are all absent and the Docker daemon socket does not exist, so no disposable database could be provisioned. The environment contract forbids installing one. Every database-executed step is recorded BLOCKED, not PASS.",
+  "next_run_guidance": "Run on a host with Docker or a PostgreSQL 15 service; the highest-value probe is the second replay, since a 2026-12-31 run reported 93/469 replay failures that this run could not confirm or refute. The plan, approved snapshot, shim and validator are byte-identical at this SHA, so that probe stays directly comparable. PR #1184 wires the validator into blocking CI and needs a human merge.",
+  "production_contact": false
+}

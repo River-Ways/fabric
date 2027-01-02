@@ -1,0 +1,144 @@
+{
+  "automation": "C - Database and migration safety rehearsal",
+  "repository": "akinsify00511-cpu/fabric",
+  "run_utc": "2027-01-02T07:04:16Z",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "tool_versions": {
+    "python": "3.13.15",
+    "platform": "Linux-6.8.0-1055-gke-x86_64-with-glibc2.41",
+    "psql": null,
+    "postgres": null,
+    "docker": "daemon unavailable"
+  },
+  "database": {
+    "version": null,
+    "available": false,
+    "probe": {
+      "psql": false,
+      "pg_isready": false,
+      "postgres": false,
+      "initdb": false,
+      "docker": true
+    },
+    "docker_daemon_exit": 1,
+    "classification": "BLOCKED (no database in sandbox)",
+    "note": "SUPABASE_DB_URL and every production credential were left untouched."
+  },
+  "chain": {
+    "length": 469,
+    "digest_sha256": "00be9e8ba6575a8a58434659583ef70e976da61aa3bd9d5f2c6425d788263143",
+    "first": "001_initial_schema.sql",
+    "last": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
+    "baseline_known_failures": 0
+  },
+  "steps": [
+    {
+      "step": "provision disposable PostgreSQL 15",
+      "status": "BLOCKED",
+      "reason": "no psql/pg_isready/postgres binary; docker socket absent; install forbidden by the run contract",
+      "evidence_class": "BLOCKED"
+    },
+    {
+      "step": "apply shim + full chain (scripts/check_migration_apply.py)",
+      "status": "BLOCKED",
+      "reason": "applier shells out to `psql`; no database available",
+      "evidence_class": "BLOCKED"
+    },
+    {
+      "step": "idempotency replay",
+      "status": "BLOCKED",
+      "reason": "needs a live database",
+      "evidence_class": "BLOCKED"
+    },
+    {
+      "step": "scope match vs approved snapshot",
+      "status": "PASS",
+      "exit_code": 0,
+      "reviewed_entries": 13,
+      "evidence_class": "TEST-CONFIRMED",
+      "log": ".artifacts/logs/scope_match.log"
+    },
+    {
+      "step": "convergence guard suite",
+      "status": "PASS",
+      "exit_code": 0,
+      "summary": "guards passed: 21 | failed: 0",
+      "evidence_class": "TEST-CONFIRMED",
+      "log": ".artifacts/logs/guards.log"
+    },
+    {
+      "step": "negative controls (mutate hash, drop entry, reorder, and others)",
+      "status": "PASS",
+      "exit_code": 0,
+      "controls_ok": 10,
+      "evidence_class": "TEST-CONFIRMED",
+      "log": ".artifacts/logs/negative_controls.log"
+    },
+    {
+      "step": "missing-object baseline (static)",
+      "status": "PARTIAL",
+      "checker_exit_code": 0,
+      "repair_coverage_exit_code": 0,
+      "evidence_class": "TEST-CONFIRMED",
+      "limitation": "redeclaration is analysed statically; the silent no-op itself was not observed on a live server",
+      "log": ".artifacts/logs/shadowed_tables.log"
+    },
+    {
+      "step": "prerequisites and privileges",
+      "status": "PARTIAL",
+      "evidence_class": "INFERRED-STATIC",
+      "limitation": "extension guards and shim roles reviewed by reading the files; live grant ordering unverified",
+      "log": ".artifacts/logs/prerequisites.log"
+    }
+  ],
+  "idempotency": {
+    "result": "BLOCKED",
+    "reason": "second replay needs a live database"
+  },
+  "scope_match": {
+    "result": "PASS",
+    "exit_code": 0,
+    "reviewed_entries": 13,
+    "plan_sha256": "9da198e92eb3e308bc8031161c8c70cf53203f6cf7297d490b4a0b74f881cd84",
+    "approved_sha256": "1b9688dbcb366eb0b06edd9091d55cea9628bf47619e98027a840fe993966b43"
+  },
+  "negative_controls": {
+    "result": "PASS",
+    "exit_code": 0,
+    "controls_passed": 10,
+    "shapes": [
+      "mutated approved sha256",
+      "dropped entry",
+      "reordered set",
+      "appended entry",
+      "mutated file on disk",
+      "deleted migration",
+      "unparseable plan",
+      "missing set"
+    ],
+    "positive_controls_bracket_the_run": true
+  },
+  "ci_wiring": {
+    "finding": "on main, scripts/validate_convergence_plan.py and scripts/test_convergence_guards.sh are listed only as paths: filters in .github/workflows/schema-drift.yml and are executed by no job; the scope gate is therefore advisory, not blocking",
+    "existing_fix": "PR #1184 (automation-c/convergence-guards-ci) adds a convergence-guards job to ci.yml; open and draft since 2026-12-29, mergeable, waiting on a human merge",
+    "action_this_run": "no duplicate PR opened; a second wiring PR would be the same change twice",
+    "residual_risk": "until #1184 merges, a plan that drifts from the approved snapshot produces no signal",
+    "evidence_class": "SOURCE-CONFIRMED"
+  },
+  "github_actions": {
+    "status": "BLOCKED",
+    "detail": "runner_id=0 with zero steps on every job = runner allocation failure, never a pass"
+  },
+  "prior_runs": {
+    "2027-01-01": "same candidate SHA; same blockers (no database). Prior claim referenced a 2026-12-31 run reporting 93/469 replay failures on a host that had PostgreSQL; that figure is NOT re-verified here and is recorded as UNRESOLVED."
+  },
+  "unresolved": [
+    "whether the 469-migration chain applies cleanly on PostgreSQL 15 at this SHA",
+    "whether the chain survives a second replay",
+    "whether the 93/469 replay failures reported on 2026-12-31 still reproduce",
+    "whether extension/role/grant ordering holds on a live server"
+  ],
+  "overall": "PARTIAL - scope match, guard suite and negative controls are TEST-CONFIRMED; every database-executed step is BLOCKED. No unexecuted check is reported as a pass.",
+  "code_under_test_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "evidence_commit_sha": "e65e062ed40f25c046407f5cbd9298deebdd1c7f (previous run's evidence commit, this file's parent)"
+}
