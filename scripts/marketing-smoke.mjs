@@ -16,7 +16,12 @@ try {
 
   // Verify the actual public landing page without submitting signup or
   // creating test accounts. The smoke must follow the shipped page contract.
-  await page.getByRole('heading', { name: /Run your business\. Not five different systems\./i }).waitFor()
+  const heroHeading = page.locator('h1').first()
+  await heroHeading.waitFor()
+  const heroText = (await heroHeading.innerText()).replace(/\s+/g, ' ').trim()
+  if (!heroText.includes('Run your business.') || !heroText.includes('Not five different systems.')) {
+    throw new Error(`Unexpected marketing hero heading: ${heroText}`)
+  }
   await page.locator('#relationship-map').waitFor()
   await page.locator('#insight-title').waitFor()
 
