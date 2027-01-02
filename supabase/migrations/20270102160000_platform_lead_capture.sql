@@ -2,6 +2,19 @@
 -- Public writes are mediated by the platform-lead-capture Edge Function;
 -- neither anon nor authenticated clients can read or directly write the table.
 
+CREATE TABLE IF NOT EXISTS public.platform_lead_rate_limits (
+  identifier text PRIMARY KEY,
+  attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  last_attempted_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.platform_lead_rate_limits ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS platform_lead_rate_limits_no_client ON public.platform_lead_rate_limits;
+CREATE POLICY platform_lead_rate_limits_no_client ON public.platform_lead_rate_limits
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
+REVOKE ALL ON TABLE public.platform_lead_rate_limits FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE public.platform_lead_rate_limits TO service_role;
+
 CREATE TABLE IF NOT EXISTS public.platform_leads (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   request_id uuid NOT NULL UNIQUE,
@@ -38,20 +51,15 @@ BEGIN
     RETURN;
   END IF;
 
-  INSERT INTO public.auth_rate_limits(identifier, action, attempts, last_attempted_at, locked_until)
-  VALUES (p_identifier, 'lead_capture', 1, now(), NULL)
-  ON CONFLICT (identifier, action) DO UPDATE
+  INSERT INTO public.platform_lead_rate_limits(identifier, attempts, last_attempted_at)
+  VALUES (p_identifier, 1, now())
+  ON CONFLICT (identifier) DO UPDATE
     SET attempts = CASE
-          WHEN public.auth_rate_limits.last_attempted_at < now() - interval '10 minutes' THEN 1
-          ELSE public.auth_rate_limits.attempts + 1
+          WHEN public.platform_lead_rate_limits.last_attempted_at < now() - interval '10 minutes' THEN 1
+          ELSE public.platform_lead_rate_limits.attempts + 1
         END,
-        last_attempted_at = now(),
-        locked_until = CASE
-          WHEN public.auth_rate_limits.last_attempted_at < now() - interval '10 minutes' THEN NULL
-          WHEN public.auth_rate_limits.attempts + 1 >= 5 THEN now() + interval '10 minutes'
-          ELSE public.auth_rate_limits.locked_until
-        END
-  RETURNING auth_rate_limits.attempts, auth_rate_limits.last_attempted_at
+        last_attempted_at = now()
+  RETURNING platform_lead_rate_limits.attempts, platform_lead_rate_limits.last_attempted_at
   INTO v_attempts, v_window_started_at;
 
   RETURN QUERY SELECT v_attempts < 5, v_attempts,
