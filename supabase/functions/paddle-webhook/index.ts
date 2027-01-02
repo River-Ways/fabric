@@ -110,6 +110,11 @@ serve(async (req) => {
     }
   }
 
+  if (eventType === 'transaction.payment_failed' || eventType === 'transaction.past_due') {
+    await finish('failed', eventType)
+    return json({ status: 'failed' }, 200)
+  }
+
   if (eventType === 'transaction.completed') {
     const transactionId = String(data.id || '')
     const custom = data.custom_data || {}
