@@ -31,6 +31,20 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ inputs.release_sha }}
+      - name: Load current human evidence records
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          path: evidence-input
+      - name: Copy release-matched evidence into the gate workspace
+        shell: bash
+        run: |
+          if [[ -f evidence-input/ads-gate-evidence.json ]]; then
+            cp evidence-input/ads-gate-evidence.json ./ads-gate-evidence.json
+          fi
+          if [[ -d evidence-input/evidence ]]; then
+            cp -R evidence-input/evidence ./evidence
+          fi
       - name: Set up Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
