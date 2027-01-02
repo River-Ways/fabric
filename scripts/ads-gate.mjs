@@ -283,7 +283,13 @@ const alertSources = [
   ['supabase/functions/paystack-verify/index.ts', 'Paystack verification failure'],
   ['supabase/functions/paystack-webhook/index.ts', 'Paystack webhook failure'],
   ['supabase/functions/paddle-webhook/index.ts', 'Paddle webhook failure'],
+  ['supabase/functions/platform-pager/index.ts', 'critical incident pager'],
 ]
+const pagerWired = file('supabase/functions/platform-health-check/index.ts')?.includes('platform-pager')
+if (!file('supabase/functions/platform-pager/index.ts') || !pagerWired) {
+  add(6, 'oncall-pager-wiring', 'FAIL', 'critical incident pager is missing or is not invoked after alert evaluation')
+} else add(6, 'oncall-pager-wiring', 'PASS', 'health check invokes the secret-gated critical incident pager')
+
 const missingAlertSources = alertSources.filter(([path]) => !file(path)?.includes('log_platform_error'))
 if (missingAlertSources.length) {
   add(6, 'failure-alert-instrumentation', 'FAIL',
