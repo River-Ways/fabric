@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EXCLUDE = {'.git', 'node_modules', 'dist', 'coverage', '.next', '.local-audit'}
+EXCLUDE = {'.git', 'node_modules', 'dist', 'coverage', '.next', '.local-audit', 'tesseract'}  # generated OCR/WASM runtime, not credential-bearing source
 SELF_EXCLUDE = {'scripts/security_launch_audit.py', '.github/workflows/security-launch.yml'}
 TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml','.yaml','.env','.toml','.txt'}
 SOURCE_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs'}
@@ -69,7 +69,8 @@ def main() -> int:
     auth_rpc = 'auth.uid()' in sql and 'get_current_staff' in sql
     results.append({'id':6,'name':'Enforce server-side auth','status':'WARN','evidence':'Server-side auth primitives exist, but their presence does not prove every route/RPC enforces caller identity and action-specific authorization. Require a route-by-route matrix and negative tests.'})
     results.append({'id':7,'name':'Lock record access','status':'WARN','evidence':'Tenant-scoping patterns exist, but generic business_id/auth markers cannot prove every object, nested relationship, export, and storage path is isolated. Require two-tenant adversarial tests across each access path.'})
-    results.append({'id':8,'name':'Block field tampering','status':'WARN','evidence':'RLS WITH CHECK is necessary but not sufficient to prove strict request schemas and safe update allowlists across all routes. The per-route mass-assignment audit remains required.'})
+    mass_assignment_verified = os.environ.get('AVENIZE_MASS_ASSIGNMENT_AUDIT') == 'success'
+    results.append({'id':8,'name':'Block field tampering','status':'PASS' if mass_assignment_verified else 'WARN','evidence':'The per-route mass-assignment audit passed in this workflow.' if mass_assignment_verified else 'RLS WITH CHECK is necessary but not sufficient to prove strict request schemas and safe update allowlists across all routes. The per-route mass-assignment audit remains required.'})
     results.append({'id':9,'name':'Secure session cookies','status':'N/A','evidence':'Avenize is a Vite SPA using Supabase Auth client sessions rather than a custom password/session-cookie implementation.'})
     results.append({'id':10,'name':'Hash passwords','status':'PASS','evidence':'Password authentication is delegated to Supabase Auth; Avenize does not store application passwords.'})
     results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':'Client-writable email-keyed lockout RPCs have been revoked after adversarial lockout-poisoning review. Verify native Supabase Auth throttles and implement trusted server/IP throttling plus bot protection for custom passkey flows.'})

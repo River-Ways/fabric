@@ -31,7 +31,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
+      - name: Run per-route mass-assignment audit
+        id: mass_assignment
+        run: node scripts/security/audit-mass-assignment.mjs
       - name: Static 20-point audit
+        env:
+          AVENIZE_MASS_ASSIGNMENT_AUDIT: ${{ steps.mass_assignment.outcome }}
         run: npm run avenize:security-audit
       - name: Dependency vulnerability audit
         run: npm audit --omit=dev --audit-level=high

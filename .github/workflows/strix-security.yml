@@ -33,12 +33,12 @@ jobs:
       TARGET_SCOPE: ${{ inputs.target_scope }}
     steps:
       - name: Checkout Avenize
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
 
       - name: Checkout upstream Strix open-source repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: usestrix/strix
           path: .strix-source

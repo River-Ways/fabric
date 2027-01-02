@@ -1,6 +1,8 @@
-# Avenize - The Business Operating System
+# Avenize
 
-Everything. Together. A unified platform for modern business management.
+Your business, in clear view.
+
+A global business operating system that helps owner-led teams see what is happening and know what to do next.
 
 ## Features
 
@@ -41,6 +43,10 @@ Everything. Together. A unified platform for modern business management.
 - Tailwind CSS v4
 - Supabase (Postgres + Row-Level Security, Auth)
 - Cloudflare Workers + Static Assets production deployment
+
+## Security
+
+Read the [Security policy](SECURITY.md) for vulnerability reporting, scope and verification standards.
 
 ## Setup
 

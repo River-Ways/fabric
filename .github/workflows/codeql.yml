@@ -10,7 +10,6 @@ on:
 permissions:
   actions: read
   contents: read
-  security-events: write
 
 concurrency:
   group: avenize-codeql-${{ github.ref }}
@@ -19,6 +18,10 @@ concurrency:
 jobs:
   analyze:
     name: codeql
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:

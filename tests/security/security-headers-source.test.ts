@@ -26,7 +26,10 @@ describe('production security headers are owned by the Cloudflare Worker', () =>
 
   it('keeps vercel.json fail-closed with no competing header policy', () => {
     const vercel = read('vercel.json')
-    expect(vercel).toContain('"deploymentEnabled": false')
+    const config = JSON.parse(vercel)
+    expect(config.git?.deploymentEnabled?.main).toBe(false)
+    expect(config.github?.autoAlias).toBe(false)
+    expect(config.ignoreCommand).toBe('node scripts/vercel-ignore-command.mjs')
     // A second, contradictory header block is what this guard exists to prevent.
     expect(vercel).not.toContain('Strict-Transport-Security')
   })

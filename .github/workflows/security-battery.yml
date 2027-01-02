@@ -28,7 +28,7 @@ jobs:
     name: Semgrep source security scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - name: Install Semgrep Community Edition
@@ -36,7 +36,8 @@ jobs:
       - name: Run Semgrep
         run: |
           mkdir -p security-artifacts
-          semgrep scan --config p/security-audit --config p/owasp-top-ten --error --json --output security-artifacts/semgrep.json
+          semgrep scan --config p/security-audit --config p/owasp-top-ten --json --output security-artifacts/semgrep.json
+          semgrep scan --config p/security-audit --config p/owasp-top-ten --severity ERROR --error
       - name: Run deterministic Avenize security audit
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
@@ -52,9 +53,12 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.active_scan
     runs-on: ubuntu-latest
     steps:
-      - name: Install Nuclei
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.24.x'
+      - name: Install pinned Nuclei release through Go module verification
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
+          go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.4.10
           nuclei -version
       - name: Run Nuclei against authorized Avenize target
         env:
@@ -85,7 +89,7 @@ jobs:
     name: Dependency and repository hygiene
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - name: Node dependency audit

@@ -1,4 +1,7 @@
 -- link_entities: make the relationship graph reachable from internal callers.
+-- ORDERING IS SECURITY-CRITICAL: the 64-z prefix places this after every
+-- tenant/RPC closure migration. Moving it earlier lets a later guard-injection
+-- migration reinsert assert_business_access() and break internal no-JWT writers.
 --
 -- FOUND BY: tests/database/16_cross_module_journeys.sql. The journey test drove
 -- a real DealWon through the event bus and asserted the cross-module edges it
