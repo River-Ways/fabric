@@ -49,7 +49,7 @@ function warnUnavailable(name: string, error: unknown) {
 async function callTrustedRateLimiter(
   identifier: string,
   action: 'login' | 'signup' | 'password_reset',
-  operation: 'check' | 'failure' | 'success',
+  operation: 'check' | 'attempt' | 'failure' | 'success',
 ): Promise<RateLimitVerdict> {
   try {
     const { data, error } = await supabase.functions.invoke('auth-rate-limit', {
@@ -77,6 +77,14 @@ export async function checkAuthRateLimit(
   _opts: RateLimitOptions,
 ): Promise<RateLimitVerdict> {
   return callTrustedRateLimiter(identifier, action, 'check')
+}
+
+export async function consumeAuthRateLimit(
+  identifier: string,
+  action: 'signup' | 'password_reset',
+  _opts: RateLimitOptions,
+): Promise<RateLimitVerdict> {
+  return callTrustedRateLimiter(identifier, action, 'attempt')
 }
 
 export async function recordAuthFailure(
