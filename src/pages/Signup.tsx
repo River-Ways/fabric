@@ -1,7 +1,7 @@
 import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import PasswordStrength from '../components/PasswordStrength'
 import GoogleMark from '../components/GoogleMark'
 import GitHubMark from '../components/GitHubMark'
@@ -85,8 +85,14 @@ export default function Signup() {
 
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
     setError(null)
+    if (!isSupabaseConfigured) { setError('Account services are temporarily unavailable. Please try again later.'); return }
+    try {
     const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/auth/callback`, scopes: provider === 'github' ? 'read:user user:email' : undefined } })
     if (oauthError) setError(oauthError.message)
+    } catch (err) {
+      console.error('Signup OAuth failed:', err)
+      setError('We could not start secure sign up. Please try again.')
+    }
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -98,6 +104,7 @@ export default function Signup() {
     setLoading(true)
     setError(null)
     try {
+      if (!isSupabaseConfigured) { setError('Account services are temporarily unavailable. Please try again later.'); return }
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
