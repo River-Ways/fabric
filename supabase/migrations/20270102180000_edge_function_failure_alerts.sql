@@ -2,8 +2,15 @@
 -- in the existing threshold-to-incident pipeline. The scheduled evaluator and
 -- on-call pager then deliver the configured P1 notifications.
 INSERT INTO public.platform_alert_thresholds (key, display_name, system, metric, warning_value, critical_value)
-VALUES ('edge-function.failure_count_15m', 'Edge function failures (15 min window)', 'automations', 'error_count_5m', 3, 10)
-ON CONFLICT (key) DO NOTHING;
+VALUES ('edge-function.failure_count_15m', 'Edge function failures (15 min window)', 'automations', 'error_count_5m', 1, 5)
+ON CONFLICT (key) DO UPDATE SET warning_value = LEAST(COALESCE(platform_alert_thresholds.warning_value, 1), 1), critical_value = LEAST(COALESCE(platform_alert_thresholds.critical_value, 5), 5), updated_at = now();
+
+-- One failure is visible as a warning; repeated failures page the on-call at five.
+UPDATE public.platform_alert_thresholds
+SET warning_value = LEAST(COALESCE(warning_value, 1), 1),
+    critical_value = LEAST(COALESCE(critical_value, 5), 5),
+    updated_at = now()
+WHERE key IN ('auth.failure_count_5m', 'webhook.failure_count_15m');
 
 CREATE OR REPLACE FUNCTION public.evaluate_platform_alerts()
 RETURNS void
