@@ -169,13 +169,13 @@ else if (/FAIL_OPEN/.test(authSecurity) || !/const FAIL_CLOSED\s*:\s*RateLimitVe
 } else add(2, 'rate-limit-source', 'PASS', 'rate-limit helper has a deny-by-default verdict')
 
 const authEntrypoints = [
-  ['src/pages/Login.tsx', 'login'],
-  ['src/pages/Signup.tsx', 'signup'],
-  ['src/pages/ForgotPassword.tsx', 'password reset'],
+  ['src/pages/Login.tsx', 'login', 'checkAuthRateLimit'],
+  ['src/pages/Signup.tsx', 'signup', 'consumeAuthRateLimit'],
+  ['src/pages/ForgotPassword.tsx', 'password reset', 'consumeAuthRateLimit'],
 ]
-const missingRateLimitWiring = authEntrypoints.filter(([path]) => {
+const missingRateLimitWiring = authEntrypoints.filter(([path, , helper]) => {
   const source = file(path)
-  return !source || !/checkAuthRateLimit/.test(source) || !/recordAuthFailure/.test(source)
+  return !source || !source.includes(helper) || !source.includes('recordAuthFailure')
 })
 if (missingRateLimitWiring.length) {
   add(2, 'rate-limit-entrypoint-wiring', 'FAIL',
