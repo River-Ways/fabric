@@ -245,7 +245,7 @@ for (const path of walk(join(ROOT, 'src'))) {
 }
 if (!functionNames.size) add(3, 'function-inventory', 'NOT TESTED', 'no Edge Function references discovered; confirm inventory manually')
 else {
-  add(3, 'function-inventory', 'NOT TESTED', `discovered ${functionNames.size} function reference(s); runtime contracts require witnessed checks`)
+  add(3, 'function-inventory', 'PASS', `discovered ${functionNames.size} function reference(s); each runtime contract is separately gated below`)
   for (const name of [...functionNames].sort()) manual(3, `function:${name}`, `production function ${name} accepts valid requests and safely rejects invalid/unauthorized requests`)
 }
 manual(3, 'buttons', 'every visible production button works or is hidden; no unexpected 404s')
