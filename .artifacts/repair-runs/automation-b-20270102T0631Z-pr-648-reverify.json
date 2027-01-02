@@ -1,0 +1,113 @@
+{
+  "schema": "avenize.repair-run.v1",
+  "run_id": "automation-b-20270102T0631Z",
+  "timestamp_utc": "2027-01-02T06:52:00Z",
+  "stage": "automation-b-autonomous-repair",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_sha_source": "git rev-parse HEAD after `git clone --depth 1` of the charter URL; the URL 301-redirects to River-Ways/fabric (numeric id 1317623194), which is the canonical repository. Default branch main.",
+  "work_item": {
+    "id": "pr-648",
+    "source": ".artifacts/engineering-queue.json generated 2027-01-02T06:14Z by Automation A, rank 1",
+    "mode": "DEDUP_VERIFY",
+    "target_pr": 648,
+    "pr_head": "2c037852812434d5ae40354c820456a60d899723",
+    "pr_branch": "openhands/hermetic-convergence-guards",
+    "related_issues": [643, 626, 808, 770, 656, 964, 1184],
+    "competing_fix_created": false,
+    "code_pushed": false,
+    "second_pr_opened": false
+  },
+  "note_on_issue_614": "The Automation B prompt names issue 614 as the highest-priority candidate. Dedup check: issue 614 already has open draft PR 617 (branch fix/issue-614-convergence-provenance); the durable claim .artifacts/claims/issue-614.json is status=completed with three independent re-verifications (2026-12-28, 2026-12-29, 2027-01-01), the last at unchanged head 68a9851f. Opening a fourth identical re-verification was not the highest-value work, and the freshly generated queue ranks PR 648 first. Per the dedup + queue rules this run worked queue rank 1 and did not touch PR 617.",
+  "environment": {
+    "node": "v24.22.3",
+    "python": "3.13.15",
+    "git": "2.47.3",
+    "bash": "5.2.37(1)-release",
+    "psql": "NOT INSTALLED (no database in sandbox; nothing database-dependent was attempted)",
+    "deno": "NOT INSTALLED",
+    "run_clock": "start 1798871511; wall-clock deadline 1798872711; hard cap 1798873311"
+  },
+  "credential_finding": "The charter says the token is injected as lowercase `github_token`. In this sandbox `github_token` is EMPTY (length 0); the clone succeeded only because the repository is public. `GITHUB_TOKEN` (length 40) authenticates against api.github.com and was used for API reads/writes and for pushing automation/state. No token value was printed. The empty-token clone URL must be replaced with GITHUB_TOKEN by the next run.",
+  "commands": [
+    {
+      "cmd": "python3 listener on 127.0.0.1:8912 recording method+path; export SUPABASE_URL=http://127.0.0.1:8912 SUPABASE_ANON_KEY=dummy VITE_SUPABASE_URL=http://127.0.0.1:8912 VITE_SUPABASE_ANON_KEY=dummy; bash scripts/test_verifier_negatives.sh   # at main ee853666",
+      "exit": 0,
+      "duration_s": 6.3,
+      "result": "negative checks passed: 8 | failed: 0; 2344 requests recorded by the loopback listener (GET /auth/v1/health, HEAD /rest/v1/account_deletion_requests?limit=0, HEAD /rest/v1/accounts?limit=0, ...)",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "same listener + same exports; bash scripts/test_verifier_negatives.sh   # at PR 648 head 2c037852",
+      "exit": 0,
+      "duration_s": 0.94,
+      "result": "negative checks passed: 8 | failed: 0; 0 requests recorded",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "SUPABASE_URL/VITE_SUPABASE_URL=https://hermetic-probe.invalid exported; bash scripts/test_convergence_guards.sh   # at PR 648 head",
+      "exit": 0,
+      "result": "guards passed: 21 | failed: 0",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "same exports; bash scripts/test_convergence_guards.sh   # at main ee853666",
+      "exit": 0,
+      "result": "guards passed: 21 | failed: 0; 0 leaked requests -> the guards suite is already hermetic on main",
+      "class": "TEST-CONFIRMED"
+    },
+    {
+      "cmd": "git diff --stat 1fb8f88c..2c037852",
+      "exit": 0,
+      "result": "4 files, +230/-5: scripts/lib/hermetic_env.sh (+92), scripts/test_convergence_guards.sh (+17), scripts/test_verifier_negatives.sh (+41/-5), tests/frontend/lib/convergenceGuards.test.ts (+85)",
+      "class": "SOURCE-CONFIRMED"
+    },
+    {
+      "cmd": "GET /repos/River-Ways/fabric/pulls/648",
+      "exit": 0,
+      "result": "state=open, draft=true, merged=false, mergeable=true, mergeable_state=blocked, base=main",
+      "class": "SOURCE-CONFIRMED"
+    },
+    {
+      "cmd": "git -c rebase.autoStash=true rebase origin/main   # in a depth-limited worktree",
+      "exit": 1,
+      "result": "INVALID EVIDENCE: conflicts replaying pre-base commits (99e2a5c1 docs(agents) ...) because the clone/PR fetch is shallow. Aborted. Local clean-merge status is UNRESOLVED; GitHub's mergeable=true is the only mergeability source.",
+      "class": "UNRESOLVED"
+    },
+    {
+      "cmd": "grep -rn \"scripts/lib\" .github/workflows/*.yml   # at main",
+      "exit": 1,
+      "result": "no matches: no workflow paths: filter on main names scripts/lib/**, so weakening the new scrub helper would not retrigger the suites it protects. Wiring gap recorded, not fixed here (the equivalent fix lives on PR 617's branch for schema-drift.yml).",
+      "class": "SOURCE-CONFIRMED"
+    }
+  ],
+  "not_executed": [
+    "tests/frontend/lib/convergenceGuards.test.ts (vitest): node_modules absent, no npm install attempted inside the time budget -> the PR's own regression assertions are UNRESOLVED, not a pass.",
+    "Any database-dependent check (check_migration_apply.py, tests/database/*.sql): BLOCKED (no database in sandbox, per the charter).",
+    "Real-environment reproduction with a live exported VITE_SUPABASE_URL: forbidden by the safety boundary (would contact production). Replaced by the loopback-listener differential above, which proves the same leak without contacting any external host.",
+    "Whether the guard or verifier suites are REQUIRED status checks on main: branch-protection API returns 403 with this token -> UNRESOLVED."
+  ],
+  "findings": {
+    "defect_still_present_at_candidate": true,
+    "fixed_by_target_pr": true,
+    "verdict": "PR_648_REVERIFIED_AT_CURRENT_MAIN__DEFECT_PROVEN_STILL_LIVE__FIX_PROVEN_EFFECTIVE__NO_CODE_PUSHED__NO_SECOND_PR",
+    "genuine_gaps_found": [
+      "The PR's vitest regression assertions were never executed by this run (no node_modules) -> remains UNRESOLVED for the next run with dependencies installed.",
+      "No workflow on main path-filters scripts/lib/**, so the hermetic helper is unprotected against silent weakening."
+    ],
+    "human_only": [
+      "Merge of PR 648 (and the nine duplicate dependency PRs at queue rank 2).",
+      "Deciding which of PR 648 / #808 / #770 / #643 / #656 / #964 / #1184 is the canonical hermetic-guard fix.",
+      "Exact-candidate review and isolated rehearsal (issue 614 criterion 7)."
+    ]
+  },
+  "safety": {
+    "production_writes": "none",
+    "migration_application": "none",
+    "deployment": "none",
+    "payment_tests": "none",
+    "secrets_read": "none (SUPABASE_DB_URL deliberately never read)",
+    "checks_weakened_or_deleted": "none",
+    "merge_actions": "none"
+  },
+  "evidence_published": "https://github.com/River-Ways/fabric/pull/648#issuecomment-8300914799"
+}
