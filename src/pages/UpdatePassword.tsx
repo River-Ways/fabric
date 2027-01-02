@@ -24,6 +24,11 @@ export default function UpdatePassword() {
         setError('This password reset link is expired or invalid. Please request a new reset link.')
       }
       setSessionReady(true)
+    }).catch((err) => {
+      if (!mounted) return
+      console.error('Could not validate password reset session:', err)
+      setError('We could not validate this password reset link. Please request a new one.')
+      setSessionReady(true)
     })
     return () => {
       mounted = false
