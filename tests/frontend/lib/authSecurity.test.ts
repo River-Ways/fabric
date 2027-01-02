@@ -41,7 +41,7 @@ describe('trusted auth rate limiter', () => {
   it('fails closed when the edge function is unavailable', async () => {
     mocks.invoke.mockResolvedValue({ data: null, error: new Error('function unavailable') })
     await expect(checkAuthRateLimit('owner@example.com', 'login', limits))
-      .resolves.toEqual({ allowed: false, attempts: 0, retryAfterSeconds: 60 })
+      .resolves.toEqual({ allowed: false, attempts: -1, retryAfterSeconds: 60 })
   })
 
   it('fails closed when the edge function returns malformed data', async () => {
