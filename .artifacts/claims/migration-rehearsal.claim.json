@@ -3,24 +3,19 @@
   "automation": "C - Database and migration safety rehearsal",
   "claim_status": "blocked",
   "status": "blocked",
-  "claimed_at": "2027-01-01T07:02:16Z",
-  "released_at": "2027-01-01T07:04:55Z",
+  "claimed_at": "2027-01-02T07:04:16Z",
+  "released_at": "2027-01-02T07:04:16Z",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
   "owner": "openhands-automation-C",
   "result": "PARTIAL",
   "evidence_path": ".artifacts/migration-rehearsal.json",
-  "blockers": [
-    "C-2027-01-01-B1",
-    "C-2027-01-01-B2",
-    "C-2027-01-01-B3"
-  ],
   "completed": [
-    "scope match against the approved snapshot (13 entries, order + sha256) - PASS, exit 0",
-    "repository convergence guard suite - 21 passed / 0 failed, exit 0",
-    "independent negative controls (reorder, drop, append, mutate on disk, delete, approved-hash mutate, unparseable, no set) - 10/10, bracketed by positive controls",
-    "static missing-object analysis - 74 tables declared more than once, 0 shadowed columns; comment_attachments duplicate is column-identical",
-    "static prerequisite/privilege ordering analysis - roles from the shim, PostGIS/pg_cron behind DO/EXCEPTION",
-    "CI wiring review - validator is only a paths: filter; fix already open as PR #1184"
+    "scope match against the approved snapshot (13 entries, order + sha256) - exit 0",
+    "convergence guard suite - guards passed: 21 | failed: 0 - exit 0",
+    "independent negative controls - 10 passed, exit 0",
+    "static missing-object analysis - exit 0; repair coverage - exit 0",
+    "static prerequisite/privilege ordering review (extensions behind DO/EXCEPTION, shim roles)",
+    "CI wiring review - validator executed by no job; existing fix PR #1184 still unmerged, no duplicate opened"
   ],
   "not_completed": [
     "disposable PostgreSQL 15 provision (no database in sandbox)",
@@ -30,7 +25,7 @@
     "live prerequisite/privilege proof",
     "tests/database/*.sql suites (out of scope per the run contract)"
   ],
-  "why_blocked": "pg_isready and psql are absent (exit 127) and the Docker daemon socket does not exist, so no disposable database could be provisioned. The environment contract forbids installing one; every database-executed step is recorded BLOCKED, not PASS.",
-  "next_run_guidance": "Run on a host with Docker or a PostgreSQL 15 service. The highest-value re-check is the second pass: the 2026-12-31 run on c83d2b8a reported 93/469 replay failures and an unguarded public.intelligence_capacity(uuid); the plan, approved snapshot, shim, apply script and validator are byte-identical at this SHA, so the same probe is directly comparable. PR #1184 wires the validator into CI and needs a human merge.",
+  "why_blocked": "psql, pg_isready, postgres and initdb are all absent and the Docker daemon socket does not exist, so no disposable database could be provisioned. The environment contract forbids installing one. Every database-executed step is recorded BLOCKED, not PASS.",
+  "next_run_guidance": "Run on a host with Docker or a PostgreSQL 15 service; the highest-value probe is the second replay, since a 2026-12-31 run reported 93/469 replay failures that this run could not confirm or refute. The plan, approved snapshot, shim and validator are byte-identical at this SHA, so that probe stays directly comparable. PR #1184 wires the validator into blocking CI and needs a human merge.",
   "production_contact": false
 }

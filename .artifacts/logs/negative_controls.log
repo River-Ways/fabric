@@ -1,3 +1,6 @@
+# python3 .artifacts/negative_controls.py
+# recorded 2027-01-02T07:04:16Z on e65e062ed40f25c046407f5cbd9298deebdd1c7f
+
 ok   positive_control_before: expected 0, got 0
 ok   reorder_reviewed_set: expected 5, got 5
 ok   drop_one_entry: expected 5, got 5

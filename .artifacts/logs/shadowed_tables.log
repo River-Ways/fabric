@@ -1,11 +1,13 @@
+# scripts/check_shadowed_table_definitions.py + check_shadowed_repair_coverage.py
+# recorded 2027-01-02T07:04:16Z on e65e062ed40f25c046407f5cbd9298deebdd1c7f
+
 Tables declared more than once: 74
 Tables with shadowed columns:   0
 Shadowed columns total:         0
 
 OK: no new shadowed table definitions.
-EXIT=0
+
 baseline repair columns : 330
 committed repair columns: 330
 generator output columns: 259  (BEHIND the committed file — do not regenerate blindly)
 PASS: committed repair coverage is intact (no baseline column removed)
-EXIT=0
