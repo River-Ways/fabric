@@ -89,14 +89,28 @@ Deno.serve(async (req) => {
   }
 
   // Supabase's edge gateway sets cf-connecting-ip. Never trust client-supplied forwarding headers.
-  const ip = req.headers.get('cf-connecting-ip')?.trim()
-  if (!ip || ip.length > 128) return response({ error: 'Trusted client address unavailable' }, 503, origin)
-
   const url = Deno.env.get('SUPABASE_URL')
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   if (!url || !serviceKey) return response({ error: 'Rate-limit service unavailable' }, 503, origin)
 
   const client = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } })
+  async function reportRateLimitUnavailable(): Promise<void> {
+    const { error } = await client.rpc('log_platform_error', {
+      p_source: 'auth',
+      p_severity: 'error',
+      p_message: 'Authentication rate-limit service unavailable',
+      p_source_detail: 'auth.rate-limit',
+      p_business_id: null,
+      p_stack: null,
+      p_client_event_id: crypto.randomUUID(),
+    })
+    if (error) console.error('auth rate-limit alert ingest failed', error.code || 'unknown')
+  }
+  const ip = req.headers.get('cf-connecting-ip')?.trim()
+  if (!ip || ip.length > 128) {
+    await reportRateLimitUnavailable()
+    return response({ error: 'Trusted client address unavailable' }, 503, origin)
+  }
   const [emailId, ipId] = await Promise.all([
     digestIdentifier('email', email, serviceKey),
     digestIdentifier('ip', ip, serviceKey),
@@ -142,9 +156,9 @@ Deno.serve(async (req) => {
     const { data, error } = operation === 'check'
       ? await client.rpc('check_auth_rate_limit', params)
       : await client.rpc('record_auth_failure', params)
-    if (error) return response({ error: 'Rate-limit service unavailable' }, 503, origin)
+    if (error) { await reportRateLimitUnavailable(); return response({ error: 'Rate-limit service unavailable' }, 503, origin) }
     const verdict = normalizeResult(data)
-    if (!verdict) return response({ error: 'Rate-limit service returned an invalid response' }, 503, origin)
+    if (!verdict) { await reportRateLimitUnavailable(); return response({ error: 'Rate-limit service returned an invalid response' }, 503, origin) }
     verdicts.push(verdict)
   }
 
