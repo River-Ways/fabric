@@ -43,6 +43,8 @@ The two test accounts must belong to distinct test businesses. Both test busines
 
 The live security probe performs test-account sign-ins and reads known fixture rows. It does not write rate-limit records or create/modify business records. Rate-limit enforcement runs through the trusted server-side Edge Function, not browser access to service-role-only RPCs.
 
+At least one active `platform_oncall_contacts` record must be configured with a valid email and/or international phone number matching its `channel` (`email`, `sms` or `both`). A warning incident is recorded on the first qualifying failure; repeated failures reach the critical threshold and trigger the on-call pager. Email delivery is audited through `email_events`; SMS delivery is audited through `platform_pages`.
+
 The alert path requires `PLATFORM_HEALTH_CRON_SECRET` for the scheduled health check/pager and `TERMII_API_KEY` plus `TERMII_SENDER_ID` when an on-call contact requests SMS. The pager queues email through the canonical `email-service`; that function requires `RESEND_API_KEY` and `EMAIL_FROM`. `APP_URL` is optional. Supabase manages `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` inside Edge Functions; never copy the service-role key into CI or browser configuration.
 
 ## Run from GitHub (including mobile)
