@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 545,
+    "tables": 546,
     "views": 6,
-    "functions": 647,
+    "functions": 648,
     "buckets": 10,
     "edge_functions": 39
   },
@@ -2913,6 +2913,22 @@
     },
     {
       "kind": "table",
+      "name": "platform_lead_rate_limits",
+      "defined_in": "20270102160000_platform_lead_capture.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "platform_leads",
+      "defined_in": "20270102160000_platform_lead_capture.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "platform_oncall_contacts",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "repairable": true,
@@ -3478,6 +3494,14 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -5299,7 +5323,7 @@
       "defined_in": "zzzzzzzzzzzzzz_auth_rate_limit_rpc_lockdown.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
       ]
@@ -5632,6 +5656,28 @@
       "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_platform_lead_rate_limit",
+      "defined_in": "20270102160000_platform_lead_capture.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_identifier text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
       ]
     },
     {
@@ -6831,7 +6877,7 @@
     {
       "kind": "function",
       "name": "evaluate_platform_alerts",
-      "defined_in": "20260818120000_platform_ops_dashboard.sql",
+      "defined_in": "20270102180000_edge_function_failure_alerts.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9190,7 +9236,7 @@
       "defined_in": "zzz_auth_protocol_repair.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
       ]
@@ -9532,7 +9578,7 @@
       "defined_in": "zzz_auth_protocol_repair.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text"
       ]
@@ -9833,6 +9879,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_q text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "riverways_list_platform_leads",
+      "defined_in": "20270102160000_platform_lead_capture.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -10355,7 +10412,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10735,6 +10792,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "submit_platform_lead",
+      "defined_in": "20270102160000_platform_lead_capture.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_request_id uuid, p_name text, p_email text, p_message text, p_source text"
       ]
     },
     {
@@ -11589,55 +11657,6 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
-    },
-    {
-      "kind": "table",
-      "name": "platform_leads",
-      "defined_in": "20270102160000_platform_lead_capture.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false
-    },
-    {
-      "kind": "function",
-      "name": "consume_platform_lead_rate_limit",
-      "defined_in": "20270102160000_platform_lead_capture.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        "p_identifier text"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "submit_platform_lead",
-      "defined_in": "20270102160000_platform_lead_capture.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        "p_request_id uuid, p_name text, p_email text, p_message text, p_source text"
-      ]
-    },
-    {
-      "kind": "function",
-      "name": "riverways_list_platform_leads",
-      "defined_in": "20270102160000_platform_lead_capture.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": true,
-      "signatures": [
-        ""
-      ]
-    },
-    {
-      "kind": "table",
-      "name": "platform_lead_rate_limits",
-      "defined_in": "20270102160000_platform_lead_capture.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false
     }
   ],
   "functions": {
@@ -11979,6 +11998,12 @@
     ],
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+    ],
+    "consume_platform_lead_rate_limit": [
+      "p_identifier text"
+    ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
     ],
     "continuity_status": [
       "p_business_id uuid"
@@ -13141,6 +13166,9 @@
     "riverways_global_search": [
       "p_q text"
     ],
+    "riverways_list_platform_leads": [
+      ""
+    ],
     "riverways_org_activity": [
       "p_business_id uuid"
     ],
@@ -13387,6 +13415,9 @@
     "strategic_alignment": [
       "p_business_id uuid"
     ],
+    "submit_platform_lead": [
+      "p_request_id uuid, p_name text, p_email text, p_message text, p_source text"
+    ],
     "submit_requisition": [
       "p_requisition_id uuid"
     ],
@@ -13599,20 +13630,12 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
-    ],
-    "consume_platform_lead_rate_limit": [
-      "p_identifier text"
-    ],
-    "submit_platform_lead": [
-      "p_request_id uuid, p_name text, p_email text, p_message text, p_source text"
-    ],
-    "riverways_list_platform_leads": [
-      ""
     ]
   },
   "edge_functions": [
     "api-gateway",
     "ask-avenize",
+    "auth-rate-limit",
     "campaign-send",
     "capture-process",
     "discovery-source-ingest",
@@ -13633,6 +13656,8 @@
     "paystack-verify",
     "paystack-webhook",
     "platform-health-check",
+    "platform-lead-capture",
+    "platform-pager",
     "portal-invitation-send",
     "process-account-deletions",
     "resend-webhook",
@@ -13646,10 +13671,7 @@
     "subscription-checkout",
     "subscription-management",
     "transcribe-meeting",
-    "webauthn",
-    "platform-lead-capture",
-    "auth-rate-limit",
-    "platform-pager"
+    "webauthn"
   ],
   "frontend": {
     "tables": [
@@ -13940,7 +13962,6 @@
       "cancel_subscription",
       "capacity_intelligence",
       "cascade_board_objective",
-      "check_auth_rate_limit",
       "classify_business_state",
       "clear_active_role",
       "clear_metric_target",
@@ -14087,7 +14108,6 @@
       "record_analytics_event",
       "record_announcement_view",
       "record_audit",
-      "record_auth_failure",
       "record_board_vote",
       "record_business_capture",
       "record_decision_learning",
@@ -14106,7 +14126,6 @@
       "request_account_deletion",
       "request_plan_payment",
       "request_time_off",
-      "reset_auth_rate_limit",
       "resolve_current_user_context",
       "resolve_feature_flag",
       "resolve_platform_error",
@@ -14126,6 +14145,7 @@
       "riverways_billing_activity",
       "riverways_error_center",
       "riverways_global_search",
+      "riverways_list_platform_leads",
       "riverways_org_activity",
       "riverways_payment_investigation",
       "riverways_platform_analytics",
@@ -14177,8 +14197,7 @@
       "update_platform_threshold",
       "update_user_engagement",
       "upsert_organization_retention_policy",
-      "upsert_platform_oncall",
-      "riverways_list_platform_leads"
+      "upsert_platform_oncall"
     ],
     "buckets": [
       "avatars",
@@ -14193,12 +14212,14 @@
     ],
     "edge_functions": [
       "ask-avenize",
+      "auth-rate-limit",
       "campaign-send",
       "discovery-source-ingest",
       "dispatch-webhooks",
       "execute-automation",
       "export-business-data",
       "paystack-reconcile",
+      "platform-lead-capture",
       "portal-invitation-send",
       "sarah-adjudicate",
       "sarah-approval",
