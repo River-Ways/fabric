@@ -55,6 +55,7 @@ async function sendEmail(
   if (!contact.email) return { ok: false, error: 'on-call email is missing' }
   if (!apiKey) return { ok: false, error: 'Resend is not configured' }
   const title = escapeHtml(incident.title)
+  const safeSubject = incident.title.replace(/[\\r\\n]/g, ' ').slice(0, 120)
   const summary = escapeHtml(incident.summary || 'No incident summary supplied.')
   const link = `${appUrl}/riverways-admin`
   try {
@@ -64,7 +65,7 @@ async function sendEmail(
       body: JSON.stringify({
         from,
         to: [contact.email],
-        subject: `Avenize P1 incident: ${incident.title.slice(0, 120)}`,
+        subject: `Avenize P1 incident: ${safeSubject}`,
         html: `<h2>Avenize critical platform incident</h2><p><strong>${title}</strong></p><p>${summary}</p><p>Incident: ${incident.id}</p><p>Opened: ${incident.opened_at}</p><p><a href="${link}">Open Riverways Operations</a></p>`,
         text: `Avenize critical platform incident\n\n${incident.title}\n${incident.summary || 'No incident summary supplied.'}\n\nIncident: ${incident.id}\nOpened: ${incident.opened_at}\nOperations: ${link}`,
       }),
@@ -172,7 +173,7 @@ Deno.serve(async (req) => {
 
   for (const incident of incidents as Incident[]) {
     const leaseCutoff = new Date(Date.now() - PAGE_LEASE_MS).toISOString()
-    const { data: claim } = await admin
+    const { data: claim, error: claimError } = await admin
       .from('platform_incidents')
       .update({ paging_started_at: new Date().toISOString() })
       .eq('id', incident.id)
@@ -180,6 +181,7 @@ Deno.serve(async (req) => {
       .or(`paging_started_at.is.null,paging_started_at.lt.${leaseCutoff}`)
       .select('id')
       .maybeSingle()
+    if (claimError) { await reportPagerFailure('incident-claim'); failed++; continue }
     if (!claim) { skipped++; continue }
 
     const { data: priorPages, error: pageReadError } = await admin
