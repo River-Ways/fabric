@@ -12,3 +12,5 @@ ALTER TABLE public.platform_pages
   ADD COLUMN IF NOT EXISTS email_event_id uuid REFERENCES public.email_events(id) ON DELETE SET NULL;
 
 GRANT EXECUTE ON FUNCTION public.queue_email(uuid,text,text,jsonb,uuid) TO service_role;
+
+COMMENT ON COLUMN public.platform_pages.delivery_status IS 'queued: handed to the provider service; sent: provider acknowledged delivery; failed: provider or dispatch failure';
