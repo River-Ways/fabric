@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
 concurrency:
   group: asal5-${{ github.workflow }}-${{ github.ref }}
