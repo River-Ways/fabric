@@ -24,7 +24,7 @@ jobs:
       GATE_A_PASSWORD: ${{ secrets.GATE_A_PASSWORD }}
       GATE_B_EMAIL: ${{ secrets.GATE_B_EMAIL }}
       GATE_B_PASSWORD: ${{ secrets.GATE_B_PASSWORD }}
-      GATE_TEST_ACCOUNTS: yes
+      GATE_TEST_ACCOUNTS: 'yes'
       GATE_RELEASE: ${{ inputs.release_sha }}
     steps:
       - name: Checkout exact release source
