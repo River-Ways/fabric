@@ -13,6 +13,9 @@ concurrency:
   group: avenize-ux-tests-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   ux-tests:
     name: UX Tests (Desktop)
