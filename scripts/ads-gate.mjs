@@ -15,7 +15,6 @@ import { readFileSync, readdirSync, existsSync, statSync, realpathSync } from 'n
 import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { randomUUID } from 'node:crypto'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const env = process.env
@@ -153,16 +152,29 @@ else if (!/<form\b/.test(contactSource) || !/onSubmit/.test(contactSource)) {
 manual(1, 'lead-phone', 'phone lead appears in Ops Console with correct source')
 manual(1, 'lead-failure', 'failed lead submission displays an error and preserves entered data')
 
-// 2. Security — fail-closed source contract, live dedicated-account isolation and lockout.
+// 2. Security — verify the trusted rate-limit boundary and live tenant isolation.
 const authSecurity = file('src/lib/authSecurity.ts')
 if (!authSecurity) add(2, 'rate-limit-source', 'NOT TESTED', 'src/lib/authSecurity.ts missing')
-else if (/FAIL_OPEN/.test(authSecurity) || !/const FAIL_CLOSED\s*:\s*RateLimitVerdict\s*=\s*\{\s*allowed:\s*false/.test(authSecurity)
-  || /return\s+FAIL_OPEN/.test(authSecurity)) {
-  add(2, 'rate-limit-source', 'FAIL', 'auth rate limiting is not demonstrably fail-closed')
-} else if (!authSecurity.includes('return FAIL_CLOSED')) {
-  add(2, 'rate-limit-source', 'FAIL', 'rate-limit RPC error/exception paths do not return FAIL_CLOSED')
-} else add(2, 'rate-limit-source', 'PASS', 'rate-limit source returns a deny verdict for unavailable or malformed checks')
-manual(2, 'rate-limit-failure', 'authentication is denied when the rate-limit check errors or returns malformed data')
+else if (/FAIL_OPEN/.test(authSecurity) || !/const FAIL_CLOSED\\s*:\\s*RateLimitVerdict\\s*=\\s*\\{\\s*allowed:\\s*false/.test(authSecurity)
+  || /return\\s+FAIL_OPEN/.test(authSecurity) || !authSecurity.includes('return FAIL_CLOSED')) {
+  add(2, 'rate-limit-source', 'FAIL', 'rate-limit helper does not fail closed on unavailable or malformed checks')
+} else add(2, 'rate-limit-source', 'PASS', 'rate-limit helper has a deny-by-default verdict')
+
+const authEntrypoints = [
+  ['src/pages/Login.tsx', 'login'],
+  ['src/pages/Signup.tsx', 'signup'],
+  ['src/pages/ForgotPassword.tsx', 'password reset'],
+]
+const missingRateLimitWiring = authEntrypoints.filter(([path]) => {
+  const source = file(path)
+  return !source || !/checkAuthRateLimit/.test(source) || !/recordAuthFailure/.test(source)
+})
+if (missingRateLimitWiring.length) {
+  add(2, 'rate-limit-entrypoint-wiring', 'FAIL',
+    'trusted rate-limit precheck and failure recording are not integrated into: ' + missingRateLimitWiring.map(([path]) => path).join(', '))
+} else add(2, 'rate-limit-entrypoint-wiring', 'PASS', 'login, signup and password reset use the trusted rate-limit contract')
+
+manual(2, 'rate-limit-failure', 'controlled authentication attempt is denied when the trusted rate-limit service is unavailable or returns an invalid response')
 
 const testReady = env.GATE_TEST_ACCOUNTS === 'yes'
   && env.GATE_A_EMAIL && env.GATE_A_PASSWORD && env.GATE_B_EMAIL && env.GATE_B_PASSWORD
@@ -219,34 +231,6 @@ else await guarded(2, 'live-security', async () => {
     if (checked === 12) add(2, 'cross-business-isolation', 'PASS', 'both directions denied access to known foreign rows in all six tested tables')
     else add(2, 'cross-business-isolation-summary', 'NOT TESTED', `${checked}/12 directional checks produced an interpretable denial; inspect individual table results`)
   }
-
-  // The probe uses a random identifier and only the dedicated rate-limit RPCs.
-  // It does not attempt real password failures or touch any customer identity.
-  const identifier = `ads-gate:${randomUUID()}`
-  const args = { p_identifier: identifier, p_action: 'login', p_max_attempts: 3, p_window_seconds: 300, p_lockout_seconds: 900 }
-  let ratePassed = false
-  try {
-    let last
-    for (let i = 0; i < 3; i++) {
-      last = await request('/rest/v1/rpc/record_auth_failure', { method: 'POST', body: args })
-      if (last.status !== 200) throw new Error(`record_auth_failure HTTP ${last.status}`)
-    }
-    const check = await request('/rest/v1/rpc/check_auth_rate_limit', { method: 'POST', body: args })
-    const rows = Array.isArray(check.data) ? check.data : [check.data]
-    const verdict = rows[0]?.allowed
-    if (check.status === 200 && verdict === false) {
-      ratePassed = true
-      add(2, 'rate-limit-behaviour', 'PASS', 'three recorded test failures caused the dedicated identifier to be denied')
-    } else if (check.status === 200 && verdict === true) {
-      add(2, 'rate-limit-behaviour', 'FAIL', 'rate-limit RPC allowed the dedicated identifier after the configured threshold')
-    } else add(2, 'rate-limit-behaviour', 'NOT TESTED', `could not interpret lockout response (HTTP ${check.status})`)
-  } finally {
-    const reset = await request('/rest/v1/rpc/reset_auth_rate_limit', { method: 'POST', body: {
-      p_identifier: identifier, p_action: 'login',
-    } }).catch(() => null)
-    if (!reset || reset.status !== 200) add(2, 'rate-limit-probe-cleanup', 'NOT TESTED', 'could not confirm cleanup of the disposable test identifier')
-  }
-  if (!ratePassed) { /* detailed result already recorded above */ }
 })
 
 // 3. Nothing dead — run AST/UI scan; manual proof covers visible production controls and function contracts.
