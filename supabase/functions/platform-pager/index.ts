@@ -150,6 +150,7 @@ Deno.serve(async (req) => {
       .from('platform_pages')
       .select('id,contact_id,channel,delivery_status,email_event_id')
       .eq('incident_id', incident.id)
+      .order('sent_at', { ascending: false })
     if (pageReadError) {
       await admin.from('platform_incidents').update({ paging_started_at: null }).eq('id', incident.id)
       await reportPagerFailure('delivery-history-read')
