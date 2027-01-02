@@ -27,7 +27,7 @@ export interface RateLimitOptions {
   lockoutSeconds: number
 }
 
-const FAIL_CLOSED: RateLimitVerdict = { allowed: false, attempts: 0, retryAfterSeconds: 60 }
+const FAIL_CLOSED: RateLimitVerdict = { allowed: false, attempts: -1, retryAfterSeconds: 60 }
 
 // PostgREST returns set-returning (TABLE) RPCs as an ARRAY of rows.
 export function normalizeRateLimitRows(data: unknown): RateLimitVerdict | null {
@@ -112,6 +112,7 @@ export function logSecurityEvent(
 }
 
 export function rateLimitMessage(verdict: RateLimitVerdict, noun: string): string {
+  if (verdict.attempts < 0) return `We can't verify ${noun} security right now. Please try again in about a minute.`
   const mins = Math.max(1, Math.ceil(verdict.retryAfterSeconds / 60))
   return `Too many ${noun} attempts. Try again in ${mins} minute${mins === 1 ? '' : 's'}.`
 }
