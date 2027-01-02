@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 
 type Lead = { id: string; name: string; email: string; message: string; source: string; created_at: string }
@@ -8,7 +8,7 @@ export default function PlatformLeadsPanel() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
@@ -28,9 +28,9 @@ export default function PlatformLeadsPanel() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  useEffect(() => { void load() }, [])
+  useEffect(() => { void load() }, [load])
 
   return (
     <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 text-white">
