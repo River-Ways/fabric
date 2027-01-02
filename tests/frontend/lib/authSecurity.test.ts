@@ -34,7 +34,7 @@ describe('trusted auth rate limiter', () => {
     await expect(checkAuthRateLimit(' OWNER@EXAMPLE.COM ', 'login', limits))
       .resolves.toEqual({ allowed: true, attempts: 2, retryAfterSeconds: 0 })
     expect(mocks.invoke).toHaveBeenCalledWith('auth-rate-limit', {
-      body: { email: ' OWNER@EXAMPLE.COM ', action: 'login', operation: 'check' },
+      body: { email: 'owner@example.com', action: 'login', operation: 'check' },
     })
   })
 
