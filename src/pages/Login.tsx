@@ -168,15 +168,20 @@ export default function Login() {
     setOauthLoading(provider)
     setError(null)
     if (!isSupabaseConfigured) { setError('Account services are temporarily unavailable. Please try again later.'); setOauthLoading(null); return }
-    // OAuth leaves this document; preserve the validated internal destination
-    // in the same-origin tab session until AuthCallback consumes it.
-    persistPendingPostLoginDestination(searchParams.get('redirect'))
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    })
-    if (error) {
-      setError(error.message)
+    try {
+      // Preserve the validated internal destination in this same-origin tab session.
+      persistPendingPostLoginDestination(searchParams.get('redirect'))
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: window.location.origin + '/auth/callback' },
+      })
+      if (oauthError) {
+        setError(oauthError.message || 'We could not start secure sign in. Please try again.')
+        setOauthLoading(null)
+      }
+    } catch (err) {
+      console.error('Sign-in OAuth failed:', err)
+      setError('We could not start secure sign in. Please try again.')
       setOauthLoading(null)
     }
   }
