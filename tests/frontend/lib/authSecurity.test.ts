@@ -14,6 +14,7 @@ vi.mock('../../../src/lib/supabase', () => ({
 
 import {
   checkAuthRateLimit,
+  consumeAuthRateLimit,
   recordAuthFailure,
   resetAuthRateLimit,
 } from '../../../src/lib/authSecurity'
@@ -50,6 +51,18 @@ describe('trusted auth rate limiter', () => {
     mocks.invoke.mockResolvedValue({ data: { allowed: 'yes' }, error: null })
     await expect(checkAuthRateLimit('owner@example.com', 'signup', limits))
       .resolves.toEqual({ allowed: false, attempts: 0, retryAfterSeconds: 60 })
+  })
+
+  it('consumes successful signup and recovery attempts without clearing the bucket', async () => {
+    mocks.invoke.mockResolvedValue({
+      data: { allowed: true, attempts: 1, retryAfterSeconds: 0 },
+      error: null,
+    })
+    await expect(consumeAuthRateLimit('owner@example.com', 'signup', limits))
+      .resolves.toEqual({ allowed: true, attempts: 1, retryAfterSeconds: 0 })
+    expect(mocks.invoke).toHaveBeenCalledWith('auth-rate-limit', {
+      body: { email: 'owner@example.com', action: 'signup', operation: 'attempt' },
+    })
   })
 
   it('records a failed attempt through the trusted edge function', async () => {
