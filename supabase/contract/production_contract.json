@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 544,
+    "tables": 545,
     "views": 6,
     "functions": 647,
     "buckets": 10,
@@ -11630,6 +11630,14 @@
       "signatures": [
         ""
       ]
+    },
+    {
+      "kind": "table",
+      "name": "platform_lead_rate_limits",
+      "defined_in": "20270102160000_platform_lead_capture.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false
     }
   ],
   "functions": {
