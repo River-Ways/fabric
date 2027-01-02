@@ -41,7 +41,7 @@ GATE_RELEASE=<full-or-short-deployed-commit-sha>
 
 The two test accounts must belong to distinct test businesses. Business B must have fixture records in each table tested by the isolation probe. Do not add production customer records to satisfy a test.
 
-The live security probe performs test-account sign-ins, reads known fixture rows, and writes rate-limit events only for a unique disposable `ads-gate:<uuid>` identifier. It attempts to reset that identifier after the probe. It does not create or modify business records.
+The live security probe performs test-account sign-ins and reads known fixture rows. It does not write rate-limit records or create/modify business records. Rate-limit enforcement must be exercised through the trusted server-side auth flow, not by granting browser clients access to service-role-only RPCs.
 
 ## Manual evidence
 
@@ -70,7 +70,7 @@ Requirements:
 
 ## Safety and interpretation
 
-- The gate is read-only against business data, apart from sign-in and disposable rate-limit probe records.
+- The gate is read-only against production business data apart from signing in with the two dedicated test accounts.
 - Never provide a service-role key, database password, or customer credentials.
 - A successful HTTP status is not proof that a business operation works. Runtime function contracts, customer journeys, alerts and visible controls require witnessed evidence.
 - Static source checks are supporting evidence only. They do not certify production behaviour.
