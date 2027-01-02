@@ -12,7 +12,7 @@ import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
-import { checkAuthRateLimit, recordAuthFailure, resetAuthRateLimit, rateLimitMessage } from '../lib/authSecurity'
+import { consumeAuthRateLimit, recordAuthFailure, rateLimitMessage } from '../lib/authSecurity'
 import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
 
@@ -99,7 +99,7 @@ export default function Signup() {
     setError(null)
     const identifier = email.trim().toLowerCase()
     const limits = { maxAttempts: 5, windowSeconds: 300, lockoutSeconds: 900 }
-    const permission = await checkAuthRateLimit(identifier, 'signup', limits)
+    const permission = await consumeAuthRateLimit(identifier, 'signup', limits)
     if (!permission.allowed) {
       setError(rateLimitMessage(permission, 'sign-up'))
       setLoading(false)
@@ -129,7 +129,6 @@ export default function Signup() {
       setLoading(false)
       return
     }
-    await resetAuthRateLimit(identifier, 'signup')
     try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
     if (!authData.session) { setStep('success'); setLoading(false); return }
     await createBusiness()
@@ -169,7 +168,7 @@ export default function Signup() {
     if (loading) return
     const identifier = email.trim().toLowerCase()
     const limits = { maxAttempts: 5, windowSeconds: 300, lockoutSeconds: 900 }
-    const permission = await checkAuthRateLimit(identifier, 'signup', limits)
+    const permission = await consumeAuthRateLimit(identifier, 'signup', limits)
     if (!permission.allowed) {
       setError(rateLimitMessage(permission, 'verification email'))
       return
@@ -185,7 +184,6 @@ export default function Signup() {
         setError(recorded.allowed ? 'Failed to resend email' : rateLimitMessage(recorded, 'verification email'))
         return
       }
-      await resetAuthRateLimit(identifier, 'signup')
       setError(null)
     } catch {
       const recorded = await recordAuthFailure(identifier, 'signup', limits)
