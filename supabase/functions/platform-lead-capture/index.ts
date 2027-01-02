@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
   const ip = clientIp(req)
   const url = Deno.env.get('SUPABASE_URL')
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-  if (!ip || !url || !serviceKey) return json({ error: 'Lead service is temporarily unavailable' }, 503, origin)
+  if (!url || !serviceKey) return json({ error: 'Lead service is temporarily unavailable' }, 503, origin)
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } })
 
@@ -95,13 +95,15 @@ Deno.serve(async (req) => {
     })
     if (error) console.error('lead failure alert ingest failed', error.code || 'unknown')
   }
+
+  if (!ip) { await reportLeadFailure('platform-lead-capture.trusted-ip-unavailable'); return json({ error: 'Lead service is temporarily unavailable' }, 503, origin) }
   const identifier = await hashIp(ip, serviceKey)
   const { data: limitRows, error: limitError } = await admin.rpc('consume_platform_lead_rate_limit', {
     p_identifier: identifier,
   })
   if (limitError) { await reportLeadFailure('platform-lead-capture.rate-limit'); return json({ error: 'Lead service is temporarily unavailable' }, 503, origin) }
   const limit = Array.isArray(limitRows) ? limitRows[0] : limitRows
-  if (!limit || typeof limit.allowed !== 'boolean') return json({ error: 'Lead service is temporarily unavailable' }, 503, origin)
+  if (!limit || typeof limit.allowed !== 'boolean') { await reportLeadFailure('platform-lead-capture.invalid-rate-limit-response'); return json({ error: 'Lead service is temporarily unavailable' }, 503, origin) }
   if (!limit.allowed) return json({ error: 'Too many messages. Please try again later.' }, 429, origin)
 
   const { error } = await admin.rpc('submit_platform_lead', {
