@@ -19,7 +19,7 @@ try {
   const heroHeading = page.locator('h1').first()
   await heroHeading.waitFor()
   const heroText = (await heroHeading.innerText()).replace(/\s+/g, ' ').trim()
-  if (!heroText.includes('Run your business.') || !heroText.includes('Not five different systems.')) {
+  if (!heroText.includes('Your business is connected.') || !heroText.includes('Now make it clear.')) {
     throw new Error(`Unexpected marketing hero heading: ${heroText}`)
   }
   await page.locator('#relationship-map').waitFor()
