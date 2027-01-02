@@ -1,21 +1,17 @@
 // ============================================
 // AUTH SECURITY — rate limiting + security-event logging
 // ============================================
-// The canonical client for the pre-auth security RPCs
-// (zzz_auth_protocol_repair.sql). One module owns this contract so production
-// code never scatters raw RPC references.
-//
+// The canonical client for the pre-auth security RPCs.
 // Protocol:
 //   1. Before an auth attempt:  checkAuthRateLimit  (read-only — never counts)
 //   2. After a FAILED attempt:  recordAuthFailure    (counts + may lock out)
 //   3. After a SUCCESS:         resetAuthRateLimit   (clears past failures)
 //   4. Always:                  logSecurityEvent     (best-effort audit)
 //
-// Availability: these RPCs may be absent on deployments that have not applied
-// the migration. Every function FAILS OPEN for the check/reset paths (auth
-// must never be blocked because security telemetry is missing) and fails
-// silently for logging.
-// ============================================
+// Availability: rate-limit checks FAIL CLOSED. If the RPC is unavailable,
+// malformed, or returns an unusable response, authentication is denied rather
+// than silently bypassing the security control. Audit logging and successful
+// login cleanup remain best-effort and do not block a valid login.
 
 import { supabase } from './supabase'
 
@@ -31,12 +27,9 @@ export interface RateLimitOptions {
   lockoutSeconds: number
 }
 
-const FAIL_OPEN: RateLimitVerdict = { allowed: true, attempts: 0, retryAfterSeconds: 0 }
+const FAIL_CLOSED: RateLimitVerdict = { allowed: false, attempts: 0, retryAfterSeconds: 60 }
 
-// PostgREST returns set-returning (TABLE) RPCs as an ARRAY of rows. Reading
-// `.allowed` off the array itself yields undefined — which a naive
-// `!rl.allowed` check would treat as "denied", locking out every login. Always
-// normalize through this.
+// PostgREST returns set-returning (TABLE) RPCs as an ARRAY of rows.
 export function normalizeRateLimitRows(data: unknown): RateLimitVerdict | null {
   const row = Array.isArray(data) ? data[0] : data
   if (!row || typeof row !== 'object') return null
@@ -50,7 +43,7 @@ export function normalizeRateLimitRows(data: unknown): RateLimitVerdict | null {
 }
 
 function warnUnavailable(name: string, error: unknown) {
-  console.warn(`[authSecurity] ${name} unavailable (migration may not be applied):`, error)
+  console.warn(`[authSecurity] ${name} unavailable; authentication is blocked:`, error)
 }
 
 export async function checkAuthRateLimit(
@@ -68,12 +61,12 @@ export async function checkAuthRateLimit(
     })
     if (error) {
       warnUnavailable('check_auth_rate_limit', error.message)
-      return FAIL_OPEN
+      return FAIL_CLOSED
     }
-    return normalizeRateLimitRows(data) ?? FAIL_OPEN
+    return normalizeRateLimitRows(data) ?? FAIL_CLOSED
   } catch (err) {
     warnUnavailable('check_auth_rate_limit', err)
-    return FAIL_OPEN
+    return FAIL_CLOSED
   }
 }
 
@@ -92,12 +85,12 @@ export async function recordAuthFailure(
     })
     if (error) {
       warnUnavailable('record_auth_failure', error.message)
-      return FAIL_OPEN
+      return FAIL_CLOSED
     }
-    return normalizeRateLimitRows(data) ?? FAIL_OPEN
+    return normalizeRateLimitRows(data) ?? FAIL_CLOSED
   } catch (err) {
     warnUnavailable('record_auth_failure', err)
-    return FAIL_OPEN
+    return FAIL_CLOSED
   }
 }
 
@@ -108,7 +101,7 @@ export async function resetAuthRateLimit(
   try {
     await supabase.rpc('reset_auth_rate_limit', { p_identifier: identifier, p_action: action })
   } catch {
-    // best-effort
+    // Best-effort cleanup after a successful authentication.
   }
 }
 
