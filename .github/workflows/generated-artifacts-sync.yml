@@ -7,6 +7,11 @@ on:
     paths:
       - '.github/workflows/generated-artifacts-sync.yml'
   workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type COMMIT GENERATED ARTIFACTS to run the sync manually
+        required: true
+        type: string
 
 concurrency:
   group: avenize-generated-artifacts-sync
@@ -14,7 +19,7 @@ concurrency:
 
 jobs:
   regenerate-and-commit:
-    if: github.ref == 'refs/heads/fix/vercel-playwright-security-audit-20261231'
+    if: github.ref == 'refs/heads/fix/vercel-playwright-security-audit-20261231' && (github.event_name == 'push' || inputs.confirm == 'COMMIT GENERATED ARTIFACTS')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
