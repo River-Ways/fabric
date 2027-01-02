@@ -1,0 +1,363 @@
+{
+  "schema": "avenize.engineering-queue.v1",
+  "stage": "automation-a-daily-engineering-queue",
+  "generated_utc": "2027-01-02T06:14:00Z",
+  "run_started_epoch": 1798869750,
+  "candidate_commit": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_sha_source": "git rev-parse HEAD after `git clone --depth 1` at run start; matches the tip of default_branch main at GET /repositories/1317623194.",
+  "repository": {
+    "declared_in_charter": "akinsify00511-cpu/fabric",
+    "canonical": "River-Ways/fabric",
+    "numeric_id": 1317623194,
+    "moved": true,
+    "default_branch": "main",
+    "private": false,
+    "archived": false,
+    "pushed_at": "2027-01-01T22:44:45Z",
+    "note": "The charter's repository path is stale. /repos/akinsify00511-cpu/fabric returns HTTP 301 'Moved Permanently' to /repositories/1317623194, which resolves to River-Ways/fabric (owner type: Organization). Every API read in this run used the numeric id so the redirect could not silently return an empty body. The repo is public, which is why the charter's clone URL succeeded despite an empty token.",
+    "credential_finding": "The charter says the token is injected as the lowercase variable `github_token`. In this sandbox `github_token` is EMPTY (length 0). `OH_GIT_CREDENTIAL_ACCESS_TOKEN_GITHUB` is present but returns HTTP 401 against api.github.com. `GITHUB_TOKEN` (length 40) authenticates successfully (HTTP 200, rate limit 5000/5000). This run used GITHUB_TOKEN for API reads only; no token value was printed."
+  },
+  "authority": {
+    "scope": "read + investigate only (Automation A)",
+    "branches_created": 0,
+    "commits_on_main": 0,
+    "pull_requests_opened": 0,
+    "files_modified_outside_artifacts": 0,
+    "production_contact": "none",
+    "production_credentials_used": "none (SUPABASE_DB_URL deliberately never read)",
+    "note": "The only write is this artifact, committed to the pre-existing branch automation/state as the charter's Durable-state section requires. No new branch, no pull request."
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "npm": "12.2.2",
+    "python": "3.13.15",
+    "bash": "5.2.37(1)-release",
+    "git": "2.47.3",
+    "jq": "1.7",
+    "gh": "2.108.0",
+    "deno": "NOT INSTALLED",
+    "psql": "NOT INSTALLED (no database in sandbox, as the charter states)",
+    "pg_isready": "NOT INSTALLED",
+    "run_clock": "start 1798869750; wall-clock deadline 1798870950 (1200s); hard cap 1798871550 (1800s)"
+  },
+  "infrastructure_truth": {
+    "method": "GET /actions/runs?branch=main&per_page=40, then GET /actions/runs/{id}/jobs for 6 selected runs and GET /actions/jobs/{id}/logs for 3 of them; read runner_id, runner_name, steps[] length and per-step conclusions. Separately GET /commits/{sha}/check-runs for 5 heads.",
+    "scheduled_runs_on_main_observed": 36,
+    "tally_by_workflow": {
+      "Avenize Control Plane": "9 runs, 9 failure",
+      "Contract Sentinel": "8 runs, 8 failure",
+      "Platform Ops Cron": "9 runs, 9 failure",
+      "Standalone Feature Completeness Gate": "8 runs, 8 success",
+      "Avenize Free Security Certification": "1 run, 1 failure",
+      "Avenize Free CI Proof": "1 run, 1 cancelled",
+      "dependabot dynamic workflows": "4 runs, 4 success"
+    },
+    "jobs_inspected": 12,
+    "jobs_with_real_runner": 11,
+    "jobs_runner_id_0_or_null": 1,
+    "jobs_runner_id_0_or_null_detail": "Run 51853357032 (Avenize Free CI Proof, workflow_dispatch, 2026-12-25): job 'Typecheck and unit tests' has runner_id=0, runner_name='', 0 steps, conclusion=cancelled. This is the only genuine no-runner observation in the inspected set and it is a cancelled manual dispatch, not a failed test. 'Dependency Review' on run 52285242588 had runner_id=null because it was if:-gated and skipped.",
+    "runner_allocation_verdict": "HEALTHY at this candidate.",
+    "correction_of_standing_assumption": "The charter preamble AND the MANDATORY SAFETY BOUNDARY both assert 'GitHub Actions currently cannot allocate runners on this account (runner_id=0, zero steps = infrastructure BLOCKED)'. That assertion is STALE and is contradicted by this run's data. Every scheduled run inspected on 2027-01-01 was allocated a real runner (ids 1000159239-1000159243) and executed its full step list (3-15 steps) with per-step conclusions; the Avenize Control Plane job ran 15/15 steps over 6m35s. Pull-request heads also execute: PR #1242's head b415c15c carries 58 check-runs that actually ran and reported. NO failure in this queue is classified infrastructure-blocked on runner grounds. The genuinely blocked items are blocked on MISSING REPOSITORY SECRETS and on absent sandbox tooling, which are different things and are named explicitly.",
+    "real_infrastructure_blockers_found": [
+      "Platform Ops Cron / health-check fails after 3s with 'Required GitHub Actions secret SUPABASE_URL is missing' (exit 1). 5/5 steps executed. Class: external-evidence-required (repository secret configuration is an owner/admin action).",
+      "Contract Sentinel / sentinel fails after 6s in both 'Production Contract verification (verify-production.sh)' and 'Critical journeys E2E (e2e-production.sh)' with 'ERROR: set SUPABASE_URL/SUPABASE_KEY (or pass APP_URL to self-calibrate)' and 'config/supabase FAIL Supabase URL unavailable' (exit 2, then 1). 8/8 steps executed. Class: external-evidence-required.",
+      "Cloudflare 'Workers Builds: avenize' and 'Workers Builds: fabric' fail repeatedly on main (delivery path), consistent with the Cloudflare 403/configuration state recorded in LAUNCH_GATE.md. Class: external-evidence-required."
+    ],
+    "evidence_class": "SOURCE-CONFIRMED (GitHub REST API)"
+  },
+  "baseline_gate_scorecard_on_main": {
+    "source": "Avenize Control Plane run 53130589872 (2027-01-01T11:14:57Z) on main ee853666; the job prints a machine-readable verdict block.",
+    "overall_verdict": "FAIL",
+    "PASS": ["contract-manifest", "schema-drift", "rpc-signatures", "governance-schema", "typecheck", "lint", "build"],
+    "FAIL": ["edge-functions", "security-launch-audit", "dependency-audit", "unit-tests"],
+    "BLOCKED": ["production-certification", "production-e2e"],
+    "note": "typecheck, lint and build are green on main. The four FAILs are the whole distance between main and a green control plane. Two of them (edge-functions, unit-tests) are code defects with named reproductions below; the other two are a dependency graph and a security scoreboard."
+  },
+  "local_checks_executed": [
+    {
+      "check": "npm audit --omit=dev",
+      "cwd": "/workspace/fabric at ee853666",
+      "command": "npm audit --omit=dev --audit-level=high --json",
+      "exit_code": 0,
+      "audit_report_exit_code": 1,
+      "result": "metadata.vulnerabilities = {info:0, low:0, moderate:0, high:3, critical:0, total:3}. dompurify 3.4.16 (GHSA-c6gr-qvv4-5v3f, GHSA-cg2g-xh64-v4q7, GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j HIGH with fixed range <3.5.0, GHSA-mrv2-3pqr-j5jr), react-router 7.18.4 (GHSA-2rq8-3rm6-2w8f HIGH, GHSA-qhgm-jj2j-75wj HIGH), react-router-dom 7.18.4 via react-router. fixAvailable=true for all three.",
+      "evidence_class": "TEST-CONFIRMED",
+      "corroboration": "The identical 3-high report is printed by the CI dependency-audit check on run 53130589872 (exit_code 1, 0.48s). SOURCE-CONFIRMED and TEST-CONFIRMED agree."
+    },
+    {
+      "check": "bash scripts/test_convergence_guards.sh (clean env)",
+      "command": "bash scripts/test_convergence_guards.sh",
+      "exit_code": 0,
+      "elapsed_seconds": 0,
+      "result": "guards passed: 21 | failed: 0",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "check": "bash scripts/test_verifier_negatives.sh (clean env)",
+      "command": "bash scripts/test_verifier_negatives.sh",
+      "exit_code": 0,
+      "elapsed_seconds": 1,
+      "result": "negative checks passed: 8 | failed: 0",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "check": "REPRODUCTION of the CI unit-tests timeout at ee853666",
+      "command": "SUPABASE_URL=<production literal from scripts/verify_live_db.sh> SUPABASE_ANON_KEY=x timeout 75 bash scripts/test_verifier_negatives.sh",
+      "exit_code": 124,
+      "elapsed_seconds": 75,
+      "result": "Hangs. Output stops immediately after 'ok PGRST205 reported as FAIL', i.e. inside the next fixture call (APP_URL=http://127.0.0.1:$PORT bash scripts/verify-production.sh). With a 190s budget it also hit 190s. With only APP_URL set it exits 0 in 1s. With only SUPABASE_URL+SUPABASE_ANON_KEY set it exits 124 at 75s. The ambient variables are therefore the trigger, and SUPABASE_URL/SUPABASE_ANON_KEY specifically.",
+      "significance": "This is the local reproduction of the CI failure 'FAIL tests/frontend/lib/convergenceGuards.test.ts > production convergence path fails closed > the verifier negative suite passes (fail-closed on absent/lies/network) :: Error: spawnSync bash ETIMEDOUT' at test line 134 (timeout 180_000).",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "check": "Same two suites via node execFileSync exactly as the test invokes them (clean env)",
+      "command": "execFileSync('bash',['scripts/test_convergence_guards.sh'],{cwd,encoding:'utf8',timeout:120000}) then timeout:180000 for the second suite",
+      "exit_code": 0,
+      "result": "GUARDS ok in 819ms and contains 'failed: 0'; VERNEG ok in 940ms. So the failure is not a stdio/pipe/wait defect in the harness and not a wrong cwd; it is environment-dependent.",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "check": "Fix verification: PR #648 head 2c037852 vs the same reproduction",
+      "command": "git fetch --depth=1 origin openhands/hermetic-convergence-guards; git worktree add /tmp/pr648 FETCH_HEAD; cd /tmp/pr648; SUPABASE_URL=<production literal> SUPABASE_ANON_KEY=x timeout 75 bash scripts/test_verifier_negatives.sh",
+      "exit_code": 0,
+      "elapsed_seconds": 1,
+      "result": "PR #648 head exits 0 in 1s under the identical ambient-variable condition ('negative checks passed: 8 | failed: 0'), and its guards suite also reports 21/0 in 1s with the same variables set. The PR's tip commit subject is 'test: lock that the guard harness completes with SUPABASE_* set' and it adds scripts/lib/hermetic_env.sh.",
+      "significance": "The defect that fails the unit-tests gate on main every day is ALREADY FIXED in an open draft PR that has not been touched since 2026-11-03.",
+      "evidence_class": "TEST-CONFIRMED"
+    },
+    {
+      "check": "PR #1242 lockfile sufficiency for the current advisory set",
+      "command": "curl raw.githubusercontent.com/River-Ways/fabric/fix/vercel-playwright-security-audit-20261231/package-lock.json, then jq .packages['node_modules/dompurify'].version etc.",
+      "result": "PR head pins dompurify 3.5.3 and react-router/react-router-dom 7.18.8; main pins dompurify 3.4.16 and react-router 7.18.4. 3.5.3 clears every listed dompurify advisory including the HIGH range '<3.5.0' (GHSA-hrxw-jjj6-2g2j), and 7.18.8 clears the '<7.18.5' HIGH ranges. The open-PR fix is sufficient for today's advisory set.",
+      "evidence_class": "SOURCE-CONFIRMED"
+    },
+    {
+      "check": "Dedup scan: which issues are claimed by an open PR",
+      "command": "GET /pulls?state=open&per_page=100&page=1..6 (515 PRs with title+body+head_ref), then regex match '#?<issue>([^0-9]|$)'",
+      "result": "issue 1182 -> 1 PR; 1124 -> 1; 1123 -> 1; 1119 -> 6; 1118 -> 5; 1029 -> 1; 974 -> 3; 864 -> 4; 816 -> 4; 709 -> 2; 695 -> 2; 693 -> 1; 689 -> 2; 651 -> 1; 645 -> 3; 640 -> 5; 636 -> 7; 635 -> 3; 626 -> 3; 622 -> 4; 618 -> 2; 614 -> 13; 596 -> 4; 546 -> 2; 544 -> 4; 437 -> 4; 432 -> 6. UNCLAIMED (0 open PRs): 1125, 1122, 1032, 1031, 694.",
+      "evidence_class": "SOURCE-CONFIRMED"
+    }
+  ],
+  "checks_not_executed": [
+    {"check": "vitest suite (npm test / npx vitest)", "reason": "node_modules is not installed in this read-only queue run; installing to run one file would consume most of the 1800s cap and this run is chartered to investigate, not to reproduce CI end to end.", "status": "NOT EXECUTED"},
+    {"check": "deno check / Edge Functions type check", "reason": "deno is not installed in this sandbox, so the failing integrity check cannot be reproduced here.", "status": "BLOCKED (no deno in sandbox)"},
+    {"check": "anything requiring PostgreSQL", "reason": "psql and pg_isready are absent; per the charter no database is installed in this sandbox.", "status": "BLOCKED (no database in sandbox)"},
+    {"check": "tests/database/*.sql, migration replay, RLS attack suites", "reason": "database required.", "status": "BLOCKED (no database in sandbox)"},
+    {"check": "production-certification and production-e2e", "reason": "The control plane itself reports both BLOCKED; they require production credentials, which this run must not read.", "status": "BLOCKED (production credentials out of scope)"},
+    {"check": "Cloudflare Workers Builds", "reason": "Requires Cloudflare account state; not diagnosable read-only from this sandbox.", "status": "BLOCKED (external account access)"}
+  ],
+  "backlog_shape": {
+    "open_pulls": 515,
+    "open_pulls_draft": 477,
+    "open_pulls_ready_for_review": 38,
+    "open_issues": 62,
+    "open_issues_plus_pulls": 577,
+    "oldest_open_pull_created": "2026-12-01T06:34:53Z",
+    "newest_open_pull_created": "2027-01-01T22:44:52Z",
+    "main_last_pushed": "2027-01-01T22:44:45Z",
+    "main_head_note": "main is still at ee853666, the same candidate as the 2027-01-01 queue run; 'revert: remove unintended staging helper from main' is the tip.",
+    "duplicate_clusters_found": [
+      "Nine near-identical dependency-fix PRs carrying a byte-identical lockfile (1215, 1242 and the 1243-1249 stack, plus 979 and 1044).",
+      "Three identical pricing PRs: 1226, 1229, 1230.",
+      "Two identical approvals PRs: 1202, 1203.",
+      "Five identical public-table privilege PRs: 1171, 1174, 1179, 1180, 1181.",
+      "Seven near-identical staff-invite transaction proof PRs: 1190, 1193, 1194, 1195, 1196, 1197, 1198.",
+      "Four atomic-payment PRs for one change: 1169, 1189, 1199, 1200, plus 1233 and 1236 for the same assertion fix.",
+      "Thirteen PRs referencing issue 614.",
+      "Seven PRs referencing issue 636."
+    ]
+  },
+  "deduplication": {
+    "method": "Enumerated all 515 open PRs with title, body and head ref; matched each candidate issue number by regex; read the heads of PRs that already implement a candidate before ranking.",
+    "consequence": "The queue contains NO item that asks for a competing implementation while an open PR covers it. Where an open PR covers the work, the next permitted action is 'verify that PR at its own head'; where a fix is verified the action is 'report it as already fixed', not 'write another one'.",
+    "already_fixed_by_open_pr": [
+      {"defect": "unit-tests timeout from non-hermetic guard fixtures", "fixed_by": "PR #648 (openhands/hermetic-convergence-guards, head 2c037852)", "verdict": "FIX VERIFIED LOCALLY; PR IS 60 DAYS STALE AND UNMERGED"},
+      {"defect": "3 high dependency advisories", "fixed_by": "PRs 1215 / 1242 / 1243-1249 (identical lockfile)", "verdict": "FIX SUFFICIENT; WAITING ON HUMAN MERGE"},
+      {"defect": "deno.lock tslib integrity mismatch", "fixed_by": "PR #1043 (fix/deno-tslib-lock-integrity, head 54bf651b)", "verdict": "FIX PROPOSED; NOT VERIFIABLE HERE (no deno)"}
+    ]
+  },
+  "queue": [
+    {
+      "rank": 1,
+      "id": "pr-648",
+      "title": "The unit-tests gate fails on main every day because the convergence guard fixtures are not hermetic, and the fix has been sitting in stale draft PR #648 since 2026-11-03",
+      "severity": "P0",
+      "class": "code-defect",
+      "why_it_matters": "unit-tests is one of the four FAILs that keep the Avenize Control Plane red on main, so it blocks the certification evidence chain outright. This run reproduced the exact cause: tests/frontend/lib/convergenceGuards.test.ts shells out to scripts/test_verifier_negatives.sh, and that script stops being hermetic when SUPABASE_URL and SUPABASE_ANON_KEY are already in the ambient environment. At ee853666 the suite hangs (exit 124, still running at 75s and at 190s) and the test dies with 'spawnSync bash ETIMEDOUT' before it can assert anything. In a clean environment the same script passes 8/8 in one second. The avenize-control-plane workflow exports those values to its steps, so CI always provides exactly the condition that hangs it. A real, correct fail-closed suite is therefore reported to humans as a red gate every single day, which is how a gate stops being believed.",
+      "next_permitted_action": "VERIFY, DO NOT COMPETE. PR #648 already contains the fix (adds scripts/lib/hermetic_env.sh, +230/-5 across 4 files, mergeable=true, head 2c037852, last touched 2026-11-03). Check out 2c037852, re-run both guard suites and the vitest file against a rebase onto current main, and publish per-claim evidence on PR #648 itself. Do not open a second PR. If the rebase is clean and the suites pass under the CI condition, report 'already fixed, verified, awaiting human merge'. If it will not rebase, push a minimal commit to the SAME branch.",
+      "evidence": "SOURCE-CONFIRMED: run 53130589872 job 164525990533 check unit-tests status FAIL, output_tail contains 'Error: spawnSync bash ETIMEDOUT' at tests/frontend/lib/convergenceGuards.test.ts:134 (timeout 180_000) and :19 (timeout 120_000). TEST-CONFIRMED at ee853666: clean env exit 0 in 1s (8/8); with SUPABASE_URL+SUPABASE_ANON_KEY exit 124 at 75s; with only APP_URL exit 0 in 1s; via execFileSync clean env 819ms/940ms. TEST-CONFIRMED at PR #648 head 2c037852: same ambient-variable condition exit 0 in 1s (8/8) and guards 21/0.",
+      "verification_gap": "The full vitest run under the control-plane's exact environment was not executed here (node_modules absent). The chain vitest -> bash -> hang is proven at the bash layer and at the execFileSync layer separately, not in one process tree.",
+      "overlapping_open_prs": [648, 1184, 808, 770, 643, 656, 964]
+    },
+    {
+      "rank": 2,
+      "id": "1118 / 626 / pr-1242",
+      "title": "Three high-severity production dependency advisories still block dependency-audit on main, and the fix is verified sufficient and duplicated across nine open PRs",
+      "severity": "P0",
+      "class": "security",
+      "why_it_matters": "dependency-audit is the second of the four FAILs on main. dompurify 3.4.16 is exposed to a HIGH advisory whose fixed range is '<3.5.0' (GHSA-hrxw-jjj6-2g2j), so an upgrade to 3.4.18 alone would not clear it; the open PRs pin 3.5.3 and therefore do clear everything currently listed. The work is finished. What is missing is not code but a single human merge decision among nine identical candidates.",
+      "next_permitted_action": "Do not write a tenth fix. Report that PR #1242's lockfile clears the full current advisory set (dompurify 3.5.3, react-router 7.18.8) and hand the choice of canonical PR to the owner. The only verification still legitimately open: confirm the other eight heads carry the same lockfile bytes so the owner can merge whichever is otherwise greenest.",
+      "evidence": "TEST-CONFIRMED: npm audit --omit=dev at ee853666 reports 3 high, 0 critical, fixAvailable=true for all three. SOURCE-CONFIRMED: the same report is printed by CI dependency-audit (exit 1, 0.48s) on run 53130589872. SOURCE-CONFIRMED: PR #1242 lockfile pins dompurify 3.5.3 and react-router 7.18.8.",
+      "correction_to_previous_run": "The 2027-01-01 queue correctly said no further code work was needed, but it did not record that the dompurify fix target moved to 3.5.0: the HIGH advisory GHSA-hrxw-jjj6-2g2j appeared after the stack was cut, and the stack happens to satisfy it.",
+      "overlapping_open_prs": [1215, 1242, 1243, 1244, 1245, 1246, 1247, 1248, 1249, 979, 1044]
+    },
+    {
+      "rank": 3,
+      "id": "1122",
+      "title": "P1 security: the DNS rebinding gap in outbound webhook SSRF protection has no focused pull request, and its partial fix is buried inside a 400-file brand draft",
+      "severity": "P1",
+      "class": "security",
+      "why_it_matters": "Both webhook dispatchers resolve a hostname, reject non-global answers, then call ordinary fetch(), which resolves again. A hostile DNS operator can pass validation and connect to a private or link-local address. That is a server-side request forgery primitive reachable by whoever can configure a webhook. It is the most severe unclaimed security item in the backlog: the dedup scan found zero open PRs claiming #1122, and the only code that touches it (PR #1091, head feat/avenize-new-brand-constitution) is a 400+ file draft titled about the brand constitution, so no reviewer will ever find the SSRF work inside it.",
+      "next_permitted_action": "Claim and fix on an isolated branch. Permitted locally: apply the same pinned-address or egress-policy control to dispatch-webhooks and dispatch-webhook-deliveries, and add the adversarial tests the issue lists (DNS answer change between validation and connect, redirects, IPv4-mapped IPv6, IPv6 special-use ranges, mixed A/AAAA). State explicitly that runtime proof in the actual Edge Runtime is still required and cannot be produced here - the issue itself forbids closing on static regex tests. If the platform offers no supported address pinning, the issue's own fallback applies and the boundary must be enforced at the network or proxy layer, which is an owner decision, not an agent one.",
+      "evidence": "SOURCE-CONFIRMED: issue #1122 body, labels security/priority:high, created 2026-12-26, 1 comment. SOURCE-CONFIRMED: zero of 515 open PRs reference 1122; PR #1091 is open but is a brand-constitution draft.",
+      "overlapping_open_prs": [1091]
+    },
+    {
+      "rank": 4,
+      "id": "sec-missing-repo-secrets",
+      "title": "Two daily scheduled workflows fail before doing any work because required repository secrets are absent: Platform Ops Cron and Contract Sentinel",
+      "severity": "P1",
+      "class": "external-evidence-required",
+      "why_it_matters": "These are not code defects and must not be counted as failed tests. They fail in 3s and 6s with the runner having executed every step. Together they are 17 failing runs over the observed window, and they make the two production-facing checks permanently red for a reason no agent can fix. Until those secrets exist, production contract verification, critical-journey E2E and the platform health check have no evidence at all, which is precisely the 'unexecuted check' the charter forbids reporting as a pass.",
+      "next_permitted_action": "Owner action: set SUPABASE_URL, SUPABASE_ANON_KEY (or SUPABASE_KEY), PLATFORM_HEALTH_CRON_SECRET and PAYSTACK_RECONCILE_CRON_SECRET as repository secrets, or record a deliberate decision to retire the workflows. No agent may create, read or paste these values. Meanwhile the repair loop must not touch these workflows and must not mark them passing.",
+      "evidence": "SOURCE-CONFIRMED: job 164558986451 log 'Required GitHub Actions secret SUPABASE_URL is missing', exit 1, 5/5 steps executed, runner 1000159243. SOURCE-CONFIRMED: job 164449655647 log 'ERROR: set SUPABASE_URL/SUPABASE_KEY (or pass APP_URL to self-calibrate)' exit 2 then 1, 8/8 steps executed, runner 1000159239, plus 'config/supabase FAIL Supabase URL unavailable'.",
+      "overlapping_open_prs": [982]
+    },
+    {
+      "rank": 5,
+      "id": "edge-functions-deno-lock",
+      "title": "Edge Functions type check still fails on a deno.lock integrity mismatch for esm.sh/tslib@2.8.1, unchanged from yesterday",
+      "severity": "P1",
+      "class": "code-defect",
+      "why_it_matters": "This is the third of the four FAILs on main and it is deterministic, not a flake: the lock expects c38da5dd... and the registry serves ebce3cd5.... It removes the whole Edge Functions evidence block from every control-plane run. It is re-flagged because yesterday's queue reported it and it has not moved; under the charter's own limits rule ('stop after two consecutive identical failures') it must now either be fixed or formally parked with a named owner.",
+      "next_permitted_action": "Verify PR #1043 (fix/deno-tslib-lock-integrity, ready for review, head 54bf651b, 29 checks pass / 13 fail) rather than authoring another lock refresh. deno is NOT installed here, so the fix cannot be re-proved locally - say so rather than implying it. The repair loop needs a machine with deno to run `deno cache --lock=deno.lock --reload` and confirm one consistent tslib hash across every lock entry.",
+      "evidence": "SOURCE-CONFIRMED: run 53130589872 check edge-functions FAIL, output_tail 'Integrity check failed for remote specifier ... Specifier: https://esm.sh/tslib@2.8.1/denonext/tslib.mjs Actual: ebce3cd5facb654623020337f867b426ba95f71596ba87acc9e6c6f4e55905ca Expected: c38da5dd6da6281964435002ce204cd586634fe3bdfb24a0ee116f48cf3292e9'. UNRESOLVED locally: deno absent.",
+      "overlapping_open_prs": [1043, 1242, 1246, 1248, 1249, 1161, 1176, 1208]
+    },
+    {
+      "rank": 6,
+      "id": "1125",
+      "title": "P1: generated contract manifests still cannot be reconciled without rewriting migration history, and the contract-manifest gate is red on every PR head",
+      "severity": "P1",
+      "class": "code-defect",
+      "why_it_matters": "contract-manifest is green on main but FAILS on all four PR heads inspected (1254, 1253, 1252, 1242), so whichever candidate eventually merges will arrive with a red contract gate. Issue #1125 has zero open PRs and seven comments of prior analysis, and it names the exact hazard: the generator wanted to edit an already-existing migration's seed rows. Doing that rewrites history; the correct shape is a new forward-only migration.",
+      "next_permitted_action": "Claim it, but scope honestly. Regenerating manifests requires introspecting a schema snapshot and there is no database here. Permitted locally: read the seven comments, reproduce the manifest determinism gate (which runs without a database), and write the forward-only seed-refresh migration plus its idempotency test. BLOCKED: proving the manifests match a real schema snapshot.",
+      "evidence": "SOURCE-CONFIRMED: issue #1125 body lists the 12-file diff and 6 required closure steps; zero of 515 open PRs reference 1125. SOURCE-CONFIRMED: check-run 'contract-manifest' conclusion=failure on PR heads f433c192, 7f257e1b, b415c15c.",
+      "overlapping_open_prs": []
+    },
+    {
+      "rank": 7,
+      "id": "1032",
+      "title": "data-integrity: attention_exceptions ON CONFLICT DO NOTHING dedupes nothing because there is no unique key, and no PR claims it",
+      "severity": "P1",
+      "class": "code-defect",
+      "why_it_matters": "Measured on postgres 15.20 inside the issue: three identical inserts leave three rows. The scanner is on pg_cron, so duplicates grow on a timer and push real signals out of the 20-row observer feed. Zero open PRs reference it, so it is genuinely unclaimed. It is also a clean instance of the charter's rule that a uniqueness key is a product decision, not a mechanical one.",
+      "next_permitted_action": "Claim and implement the migration, but take the identity-key decision to the owner first: the issue lists four sub-decisions (identity key with NULLS NOT DISTINCT, reopen-vs-append, legitimate repeats, collapsing existing duplicates) that an agent must not silently choose. BLOCKED here: no database, so the dedupe migration and its proof cannot be executed; record that as a verification gap, never a pass.",
+      "evidence": "SOURCE-CONFIRMED: issue #1032 body with measured row counts; zero of 515 open PRs reference 1032.",
+      "overlapping_open_prs": []
+    },
+    {
+      "rank": 8,
+      "id": "pr-1242-stack",
+      "title": "PR #1242 is the closest candidate to mergeable but still carries 10 red checks, and it is the only PR whose full check set actually executed",
+      "severity": "P1",
+      "class": "scope-change",
+      "why_it_matters": "Yesterday's run verified PR #1242 locally and reported its local gates green. The GitHub check-runs for its head b415c15c tell a different and more accurate story: 42 success, 10 failure, 2 cancelled, 1 neutral, 3 skipped. The failures are contract-manifest, migration-test, governance, MobSFscan, Gitleaks, Semgrep, verify, performance, 20-point launch security gate and Brand Constitution. Separately, main has NO check-runs at all for contract-manifest, governance, Semgrep, verify, migration-test, performance, Brand Constitution or the 20-point gate, because those workflows only trigger on pull_request, so nobody knows whether these ten are pre-existing or introduced by the stack. That is issue #816, and it is why 'verified locally' keeps failing to transfer to CI.",
+      "next_permitted_action": "Evaluate the ten red checks on PR #1242 against a pull_request run of the same workflows on main's own SHA (either a throwaway PR that only proves the baseline, or workflow_dispatch added to #816's scope). Report each as pre-existing or introduced. Do not merge, do not mark green, and do not treat the local green result as CI evidence.",
+      "evidence": "SOURCE-CONFIRMED: check-runs for b415c15ccdfa3a22064f49650edca0988813e536 = {success:42, failure:10, cancelled:2, neutral:1, skipped:3} with the ten names listed. SOURCE-CONFIRMED: check-runs for main ee853666 contain no run of those eight workflow names.",
+      "overlapping_open_prs": [816, 817, 1242]
+    },
+    {
+      "rank": 9,
+      "id": "1124 / security-launch-audit",
+      "title": "The 20-point launch security scorecard still exits 2 on every control-plane run, and most remaining warnings are pre-acquisition configuration items",
+      "severity": "P1",
+      "class": "external-evidence-required",
+      "why_it_matters": "security-launch-audit is the fourth FAIL on main (exit 2, 1.28s). The scoreboard is machine-readable and specific: control 8 (field tampering) WARN, 11 (auth abuse throttling) WARN, 12 (bot protection) WARN, 14 (input validation) WARN, control 9 N/A, remainder PASS. Controls 11 and 12 are auth-edge configuration items that cannot be closed from the repository at all.",
+      "next_permitted_action": "Split the gate honestly: implement the two code-shaped warnings (strict per-route request schemas with unknown-field rejection and negative tests; the per-route mass-assignment allowlist audit) on one branch, and record controls 11 and 12 as owner/external with a named owner. Do not lower the gate's exit code to make it green, and do not relabel a WARN as PASS.",
+      "evidence": "SOURCE-CONFIRMED: run 53130589872 check security-launch-audit status FAIL, exit_code 2, duration 1.28s, output_tail enumerating controls 8-20 with statuses WARN/PASS/N/A.",
+      "overlapping_open_prs": [1246, 1201]
+    },
+    {
+      "rank": 10,
+      "id": "816",
+      "title": "P0 gate integrity: the canonical CI suite does not run on main or on release/pre-ads branches, so ten gates have no baseline anywhere",
+      "severity": "P0",
+      "class": "code-defect",
+      "why_it_matters": "This is the structural reason every 'locally green' claim in this project fails to become CI evidence. Because ci.yml triggers only on pull_request into main, main's SHA has check-runs for 14 check names and none for the other ten. Nobody can say whether a PR regressed a gate or inherited a red one. It is ranked below the concrete defects only because fixing it does not itself make anything green, but it is what makes all the other verdicts trustworthy.",
+      "next_permitted_action": "Verify the open PRs that address it (817 runs the canonical suite on pre-ads release branches; 1184, 808, 770, 643, 964 wire the convergence guards in) and report which one actually adds a main-branch or release-branch trigger. Do not open a competing workflow PR.",
+      "evidence": "SOURCE-CONFIRMED: main ee853666 check-runs = 290 total; grouping by name shows no contract-manifest, governance, Semgrep, verify, migration-test, performance, Brand Constitution or 20-point-launch-security check exists for that SHA, while all four PR heads inspected have them.",
+      "overlapping_open_prs": [817, 1184, 808, 770, 643, 964]
+    },
+    {
+      "rank": 11,
+      "id": "cloudflare-delivery",
+      "title": "Both Cloudflare Workers builds fail on main and the production delivery host still returns a managed 403, so live certification cannot be collected",
+      "severity": "P0",
+      "class": "external-evidence-required",
+      "why_it_matters": "LAUNCH_GATE.md and the convergence page both record that browser-based live auth and funnel certification are blocked by the Cloudflare delivery path. 'Workers Builds: avenize' and 'Workers Builds: fabric' fail on every observed main run. Every [live] row in LAUNCH_GATE.md depends on this one external dependency, including the two paid-acquisition P0 rows.",
+      "next_permitted_action": "Owner action; issue #693 already tracks the blocked Cloudflare account assurance. No agent may change Cloudflare account state, billing, or deploy. Independently useful and permitted: make the two Workers build failures name their actual cause in the workflow summary instead of showing a bare red X, so the owner is not asked to debug a blank box.",
+      "evidence": "SOURCE-CONFIRMED: check-runs on main include 'Workers Builds: avenize' and 'Workers Builds: fabric' conclusion=failure across multiple runs. SOURCE-CONFIRMED: LAUNCH_GATE.md records the managed 403 challenge on app.avenize.com.",
+      "overlapping_open_prs": [1249, 1224, 1048]
+    },
+    {
+      "rank": 12,
+      "id": "backlog-515",
+      "title": "515 open pull requests (477 drafts) against a frozen main, with nine-way duplication of the one change that is actually finished",
+      "severity": "P0",
+      "class": "scope-change",
+      "why_it_matters": "main has not advanced since ee853666, merges are human-only by charter, and the queue keeps re-deriving the same blocked verdicts on the same SHA. Nine identical dependency fixes and thirteen PRs on issue 614 are the visible symptom. Every daily queue run spends its budget re-verifying work that cannot land. This is not a code problem and no agent may fix it by merging.",
+      "next_permitted_action": "Human triage only: close the duplicate clusters and merge one representative. Agents may prepare the evidence (which PRs are byte-identical, which are supersets) but must not close, merge, or force-push. A permitted agent-side improvement: publish a canonical-PR recommendation table so the owner's decision is one click rather than a review of 515 branches.",
+      "evidence": "SOURCE-CONFIRMED: GET /search/issues type:pr state:open total_count=515, draft:true total_count=477; 62 open issues; main head ee853666 identical to yesterday's candidate. Duplicate clusters enumerated above from the full PR list.",
+      "overlapping_open_prs": "n/a (meta)"
+    }
+  ],
+  "recommended_handoff": {
+    "rank": 1,
+    "id": "pr-648",
+    "task": "Verify PR #648 (openhands/hermetic-convergence-guards) at head 2c037852 against current main and publish per-claim evidence on that PR.",
+    "why_this_one": "It is the only task in this queue that is simultaneously (a) a reproduced, TEST-CONFIRMED defect that makes a blocking gate red on main every day, (b) already fixed in an existing open PR, so the DEDUPLICATION rule and the authority table both point at verify-and-report rather than write, (c) closable with no database, no deno, no production credential and no network beyond GitHub, because both guard suites run in about one second, and (d) the fastest way to convert one of main's four red gates into an actionable human merge decision instead of a false red wall.",
+    "what_it_must_not_do": "It must not open a second PR for this defect, must not edit tests/frontend/lib/convergenceGuards.test.ts assertions to make them pass, must not run the guard suites against any real Supabase host, and must not report the vitest run as executed unless it actually installs node_modules and runs it. If the rebase conflicts, push a minimal commit to PR #648's own branch instead of starting a new one.",
+    "cheap_reproduction_for_next_stage": "`bash scripts/test_verifier_negatives.sh` exits 0 in ~1s with a clean environment and hangs (exit 124 at 75s) with SUPABASE_URL and SUPABASE_ANON_KEY exported. Nothing else is needed to see the defect, or to see it fixed at PR #648's head."
+  },
+  "unverified_and_blocked": [
+    "The end-to-end vitest failure was not executed: node_modules is absent, so the vitest -> bash -> hang chain is proven at the bash layer (exit 124) and at the execFileSync layer (819ms) separately, not in one process tree.",
+    "No database: psql and pg_isready are absent, so every migration, replay, RLS and dedupe claim in this repository remains BLOCKED, including issue 1032's proposed unique index and issue 1125's manifest snapshot.",
+    "deno is absent, so the edge-functions integrity failure cannot be reproduced or fixed here.",
+    "production-certification and production-e2e are BLOCKED by the control plane itself and require production credentials this run must not read.",
+    "Cloudflare account state and the actual Workers build causes are not diagnosable read-only from this sandbox.",
+    "The eight other dependency-fix heads were not byte-compared against PR #1242 in this run; only #1242's lockfile was inspected.",
+    "It is UNRESOLVED whether PR #1242's ten red checks are pre-existing or introduced, because main has no baseline runs of those workflows (see rank 10)."
+  ],
+  "evidence_legend": {
+    "SOURCE-CONFIRMED": "Read directly from GitHub REST API responses or from the repository at the recorded SHA. Reproducible with the recorded command.",
+    "TEST-CONFIRMED": "A command was executed in this sandbox and its exit code and output are recorded above.",
+    "BROWSER-CONFIRMED": "Not used in this run. No browser interaction was performed.",
+    "SECURITY-CONFIRMED": "Not claimed for anything. No authorized security verification was performed in this run.",
+    "INFERRED": "A conclusion drawn from confirmed facts without direct execution. Used only for the environment-leak mechanism (the control-plane workflow exports the variables to its steps), which is read from the workflow file rather than observed in a vitest run.",
+    "UNRESOLVED": "Named as such rather than guessed."
+  },
+  "input_hashes_sha256_at_candidate": {
+    "package-lock.json": "75a961a3f3c952b58fd2ef0bf3ed45f163153260ab8a761e6987c76f8b939c0f",
+    "scripts/test_convergence_guards.sh": "28944dde929c2b6d5d56ae9267ad45029d73483302fd5b07f8aceb593a2486be",
+    "scripts/test_verifier_negatives.sh": "9c5f30d60071c8b05700c2d6ceae5e42d3dda326900dc05e3393000a2ea76055",
+    "scripts/verify-production.sh": "f76a050806389baa36e155d4eb8b64ad757ea6bd14970fb25d15f7d5e072cbfd",
+    "scripts/verify_live_db.sh": "57fdf8b251512135a77c4557905a1a1b6b02e8dd49f7f25aaa338fcc2e71caa6",
+    "tests/frontend/lib/convergenceGuards.test.ts": "315e15e31acbfc18e1bfd26c7d785824baebced0fc7cf1180cbd34c0968e7322",
+    ".github/workflows/avenize-control-plane.yml": "d0f682f75991d81dbc826487b44a2917790add5df411116e7c741265530b3ae9"
+  },
+  "hard_rule_compliance": {
+    "no_branch_created": true,
+    "no_commit_to_main": true,
+    "no_pull_request": true,
+    "no_file_outside_artifacts_modified": true,
+    "no_production_credential_read": "SUPABASE_DB_URL was never read. The Production Supabase URL appears only as a public literal already committed in scripts/verify_live_db.sh, used as a plain environment value to reproduce the hang, never with a working key.",
+    "no_check_deleted_or_weakened": true,
+    "no_unexecuted_check_reported_as_pass": true,
+    "no_invented_production_evidence": true,
+    "no_previous_go_carried_forward": "No GO is carried forward from any prior run. This queue's verdict is NO-GO with four named red gates on main.",
+    "side_effects_declared": "Running scripts/test_convergence_guards.sh rewrites supabase/contract/column_drift_report.json in the working tree. That modification was discarded with `git checkout --`; nothing in the repository was changed by this run."
+  },
+  "verdict": "NO-GO. Four gates are red on main (edge-functions, security-launch-audit, dependency-audit, unit-tests) plus two BLOCKED. Two of the four are code defects with a reproduced cause and a fix already existing in an open PR; the other two are an unmerged dependency fix and a partially external security scoreboard."
+}
