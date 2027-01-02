@@ -127,7 +127,11 @@ export default function AuthCallback() {
     // unrelated business-membership lookup to finish.
     if (membership === 'loading' && searchParams.get('type') !== 'recovery') return
     routeStartedRef.current = true
-    void routeAfterCallback(exchangedSession || session)
+    void routeAfterCallback(exchangedSession || session).catch((err) => {
+      console.error('Post-auth routing failed:', err)
+      setError('Your account is authenticated, but we could not finish loading your workspace. Please try again.')
+      routeStartedRef.current = false
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callbackReady, membership, exchangedSession])
 
