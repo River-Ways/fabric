@@ -19,7 +19,7 @@ const field = 'mt-1 w-full rounded-xl border border-black/10 bg-white px-4 py-3 
 export default function ContactForm() {
   const [form, setForm] = useState({ name: '', email: '', message: '', website: '' })
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
-  const requestId = useRef(crypto.randomUUID())
+  const requestId = useRef<string | null>(null)
   const busy = useRef(false)
   const set = (key: 'name' | 'email' | 'message' | 'website') =>
     (event: { target: { value: string } }) => setForm((current) => ({ ...current, [key]: event.target.value }))
@@ -35,6 +35,7 @@ export default function ContactForm() {
         setState('sent')
         return
       }
+      requestId.current ??= crypto.randomUUID()
       const { error } = await supabase.functions.invoke('platform-lead-capture', {
         body: {
           request_id: requestId.current,
