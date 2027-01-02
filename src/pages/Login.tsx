@@ -96,7 +96,11 @@ export default function Login() {
         setLoading(false)
       }
     }
-    checkSession()
+    void checkSession().catch((err) => {
+      console.error('Could not restore sign-in state:', err)
+      setError('We could not check your sign-in session. Please try again.')
+      setLoading(false)
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, searchParams.get('mfa')])
 
@@ -125,25 +129,32 @@ export default function Login() {
 
   const handleSubmit = async (e: FormEvent | KeyboardEvent<HTMLInputElement>) => {
     e.preventDefault()
+    if (loading) return
     setLoading(true)
     setError(null)
     const identifier = email.trim().toLowerCase()
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) {
-      logSecurityEvent('login_failed', identifier, false, { reason: error.message })
-      setError(error.message)
-      setLoading(false)
-      return
-    }
-    if (data.session) {
-      const mfa = await getUserMfa(data.session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
-        setLoading(false)
+    try {
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: identifier,
+        password,
+      })
+      if (signInError) {
+        logSecurityEvent('login_failed', identifier, false, { reason: signInError.message })
+        setError(signInError.message || 'Sign in failed. Check your details and try again.')
         return
       }
+      if (data.session) {
+        const mfa = await getUserMfa(data.session)
+        if (mfaRequired(mfa)) setMfaChallenge(mfa)
+      }
+    } catch (err) {
+      console.error('Sign in failed:', err)
+      setError(err instanceof Error && err.message
+        ? err.message
+        : 'We could not sign you in. Check your connection and try again.')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   const handlePasswordKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
