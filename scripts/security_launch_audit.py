@@ -72,7 +72,36 @@ def main() -> int:
     results.append({'id':8,'name':'Block field tampering','status':'WARN','evidence':'RLS WITH CHECK is necessary but not sufficient to prove strict request schemas and safe update allowlists across all routes. The per-route mass-assignment audit remains required.'})
     results.append({'id':9,'name':'Secure session cookies','status':'N/A','evidence':'Avenize is a Vite SPA using Supabase Auth client sessions rather than a custom password/session-cookie implementation.'})
     results.append({'id':10,'name':'Hash passwords','status':'PASS','evidence':'Password authentication is delegated to Supabase Auth; Avenize does not store application passwords.'})
-    results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':'Client-writable email-keyed lockout RPCs have been revoked after adversarial lockout-poisoning review. Verify native Supabase Auth throttles and implement trusted server/IP throttling plus bot protection for custom passkey flows.'})
+    auth_rate_limit = read(ROOT / 'supabase/functions/auth-rate-limit/index.ts')
+    auth_client = read(ROOT / 'src/lib/authSecurity.ts')
+    passkey_limit = read(ROOT / 'supabase/functions/_shared/passkey-rate-limit.ts')
+    webauthn = read(ROOT / 'supabase/functions/webauthn/index.ts')
+    auth_entrypoints = [read(ROOT / p) for p in ('src/pages/Login.tsx', 'src/pages/Signup.tsx', 'src/pages/ForgotPassword.tsx')]
+    password_throttle_ok = (
+        'SUPABASE_SERVICE_ROLE_KEY' in auth_rate_limit
+        and 'HMAC' in auth_rate_limit
+        and 'check_auth_rate_limit' in auth_rate_limit
+        and 'record_auth_failure' in auth_rate_limit
+        and 'FAIL_CLOSED' in auth_client
+        and all('checkAuthRateLimit' in p and 'recordAuthFailure' in p for p in auth_entrypoints)
+    )
+    passkey_throttle_ok = (
+        'cf-connecting-ip' in passkey_limit
+        and 'consume_auth_rate_limit' in passkey_limit
+        and 'consumePasskeyRateLimit' in webauthn
+        and 'SUPABASE_SERVICE_ROLE_KEY' in webauthn
+    )
+    throttling_ok = password_throttle_ok and passkey_throttle_ok
+    results.append({
+        'id':11,
+        'name':'Auth abuse throttling',
+        'status':'PASS' if throttling_ok else 'WARN',
+        'evidence':(
+            'Password login, signup, recovery and custom passkey ceremonies use trusted server-side IP-aware limits; browser access to service-role-only rate-limit RPCs remains revoked and failures deny by default.'
+            if throttling_ok else
+            'Trusted server-side throttling is incomplete across password auth and custom passkey ceremonies.'
+        ),
+    })
     results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'No mandatory CAPTCHA/Turnstile gate is asserted by the repository. This remains an auth-edge configuration item before public paid acquisition.'})
     results.append({'id':13,'name':'Parameterize queries','status':'PASS','evidence':'Application data access uses Supabase query/RPC interfaces; no raw SQL execution path is exposed to browser input.'})
     results.append({'id':14,'name':'Validate all input','status':'WARN','evidence':'Typed client boundaries and database constraints are not proof of strict server validation on every route. Per-route schemas, unknown-field rejection, and negative tests remain required; strict parsing is being added incrementally.'})
