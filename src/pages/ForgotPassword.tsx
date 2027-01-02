@@ -1,7 +1,7 @@
 import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -15,6 +15,7 @@ export default function ForgotPassword() {
     setLoading(true)
     setError(null)
     try {
+      if (!isSupabaseConfigured) { setError('Account services are temporarily unavailable. Please try again later.'); return }
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
         redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
       })
