@@ -107,6 +107,19 @@ Deno.serve(async (req) => {
     { identifier: ipId, limits: LIMITS.ip },
   ]
 
+  async function reportAuthFailure(): Promise<void> {
+    const { error } = await client.rpc('log_platform_error', {
+      p_source: 'auth',
+      p_severity: 'error',
+      p_message: `${action} authentication attempt failed`,
+      p_source_detail: `auth.${action}`,
+      p_business_id: null,
+      p_stack: null,
+      p_client_event_id: crypto.randomUUID(),
+    })
+    if (error) console.error('auth failure alert ingest failed', error.code || 'unknown')
+  }
+
   if (operation === 'success') {
     for (const bucket of buckets) {
       const { error } = await client.rpc('reset_auth_rate_limit', {
@@ -134,6 +147,8 @@ Deno.serve(async (req) => {
     if (!verdict) return response({ error: 'Rate-limit service returned an invalid response' }, 503, origin)
     verdicts.push(verdict)
   }
+
+  if (operation === 'failure') await reportAuthFailure()
 
   const blocked = verdicts.find((verdict) => !verdict.allowed)
   const attempts = Math.max(...verdicts.map((verdict) => verdict.attempts))
