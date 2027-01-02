@@ -39,9 +39,11 @@ GATE_TEST_ACCOUNTS=yes
 GATE_RELEASE=<full-or-short-deployed-commit-sha>
 ```
 
-The two test accounts must belong to distinct test businesses. Business B must have fixture records in each table tested by the isolation probe. Do not add production customer records to satisfy a test.
+The two test accounts must belong to distinct test businesses. Both test businesses must each have at least one known fixture row in every table tested by the isolation probe: contacts, deals, invoices, products, transactions and staff. The probe tests both directions. Do not add production customer records to satisfy a test.
 
-The live security probe performs test-account sign-ins and reads known fixture rows. It does not write rate-limit records or create/modify business records. Rate-limit enforcement must be exercised through the trusted server-side auth flow, not by granting browser clients access to service-role-only RPCs.
+The live security probe performs test-account sign-ins and reads known fixture rows. It does not write rate-limit records or create/modify business records. Rate-limit enforcement runs through the trusted server-side Edge Function, not browser access to service-role-only RPCs.
+
+The Supabase Edge Functions also require server-side secrets: `PLATFORM_HEALTH_CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `TERMII_API_KEY`, `TERMII_SENDER_ID` and `APP_URL` for on-call paging. Supabase manages `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` inside the Edge Function runtime; never copy the service-role key into CI or browser configuration.
 
 ## Manual evidence
 
