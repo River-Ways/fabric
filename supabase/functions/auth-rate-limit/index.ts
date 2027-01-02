@@ -16,7 +16,7 @@ const LIMITS = {
 } as const
 
 type Action = 'login' | 'signup' | 'password_reset'
-type Operation = 'check' | 'failure' | 'success'
+type Operation = 'check' | 'attempt' | 'failure' | 'success'
 
 function response(body: unknown, status: number, origin: string | null): Response {
   const headers = new Headers({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
   if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return response({ error: 'A valid email is required' }, 400, origin)
   }
-  if (!['login', 'signup', 'password_reset'].includes(action) || !['check', 'failure', 'success'].includes(operation)) {
+  if (!['login', 'signup', 'password_reset'].includes(action) || !['check', 'attempt', 'failure', 'success'].includes(operation)) {
     return response({ error: 'Invalid rate-limit operation' }, 400, origin)
   }
 
