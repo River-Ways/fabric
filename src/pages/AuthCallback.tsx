@@ -115,14 +115,23 @@ export default function AuthCallback() {
       setCallbackReady(true)
     }
 
-    void completeCallback()
+    void completeCallback().catch((err) => {
+      console.error('Auth callback failed:', err)
+      setError('We could not complete this sign-in. Please return to Avenize and try again.')
+    })
   }, [searchParams])
 
   useEffect(() => {
     if (!callbackReady || routeStartedRef.current) return
-    if (membership === 'loading') return
+    // Recovery only needs the verified auth session; it must not wait for an
+    // unrelated business-membership lookup to finish.
+    if (membership === 'loading' && searchParams.get('type') !== 'recovery') return
     routeStartedRef.current = true
-    void routeAfterCallback(exchangedSession || session)
+    void routeAfterCallback(exchangedSession || session).catch((err) => {
+      console.error('Post-auth routing failed:', err)
+      setError('Your account is authenticated, but we could not finish loading your workspace. Please try again.')
+      routeStartedRef.current = false
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callbackReady, membership, exchangedSession])
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { AvenizeMark } from '../components/AvenizeMark'
 import GoogleMark from '../components/GoogleMark'
@@ -96,7 +96,11 @@ export default function Login() {
         setLoading(false)
       }
     }
-    checkSession()
+    void checkSession().catch((err) => {
+      console.error('Could not restore sign-in state:', err)
+      setError('We could not check your sign-in session. Please try again.')
+      setLoading(false)
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, searchParams.get('mfa')])
 
@@ -125,25 +129,33 @@ export default function Login() {
 
   const handleSubmit = async (e: FormEvent | KeyboardEvent<HTMLInputElement>) => {
     e.preventDefault()
+    if (loading) return
     setLoading(true)
     setError(null)
     const identifier = email.trim().toLowerCase()
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) {
-      logSecurityEvent('login_failed', identifier, false, { reason: error.message })
-      setError(error.message)
-      setLoading(false)
-      return
-    }
-    if (data.session) {
-      const mfa = await getUserMfa(data.session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
-        setLoading(false)
+    try {
+      if (!isSupabaseConfigured) { setError('Account services are temporarily unavailable. Please try again later.'); return }
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: identifier,
+        password,
+      })
+      if (signInError) {
+        logSecurityEvent('login_failed', identifier, false, { reason: signInError.message })
+        setError(signInError.message || 'Sign in failed. Check your details and try again.')
         return
       }
+      if (data.session) {
+        const mfa = await getUserMfa(data.session)
+        if (mfaRequired(mfa)) setMfaChallenge(mfa)
+      }
+    } catch (err) {
+      console.error('Sign in failed:', err)
+      setError(err instanceof Error && err.message
+        ? err.message
+        : 'We could not sign you in. Check your connection and try again.')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   const handlePasswordKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -155,15 +167,21 @@ export default function Login() {
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
     setOauthLoading(provider)
     setError(null)
-    // OAuth leaves this document; preserve the validated internal destination
-    // in the same-origin tab session until AuthCallback consumes it.
-    persistPendingPostLoginDestination(searchParams.get('redirect'))
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    })
-    if (error) {
-      setError(error.message)
+    if (!isSupabaseConfigured) { setError('Account services are temporarily unavailable. Please try again later.'); setOauthLoading(null); return }
+    try {
+      // Preserve the validated internal destination in this same-origin tab session.
+      persistPendingPostLoginDestination(searchParams.get('redirect'))
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: window.location.origin + '/auth/callback' },
+      })
+      if (oauthError) {
+        setError(oauthError.message || 'We could not start secure sign in. Please try again.')
+        setOauthLoading(null)
+      }
+    } catch (err) {
+      console.error('Sign-in OAuth failed:', err)
+      setError('We could not start secure sign in. Please try again.')
       setOauthLoading(null)
     }
   }

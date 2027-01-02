@@ -1,7 +1,7 @@
 import { AvenizeMark } from '../components/AvenizeMark'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { checkPasswordCompromised, passwordSecurityMessage } from '../lib/passwordSecurity'
 
 export default function UpdatePassword() {
@@ -24,6 +24,11 @@ export default function UpdatePassword() {
         setError('This password reset link is expired or invalid. Please request a new reset link.')
       }
       setSessionReady(true)
+    }).catch((err) => {
+      if (!mounted) return
+      console.error('Could not validate password reset session:', err)
+      setError('We could not validate this password reset link. Please request a new one.')
+      setSessionReady(true)
     })
     return () => {
       mounted = false
@@ -45,30 +50,31 @@ export default function UpdatePassword() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    
-    if (!sessionReady) return
-    if (!validatePassword()) return
-    
+    if (!sessionReady || loading || !validatePassword()) return
+
     setLoading(true)
     setError(null)
+    try {
+      if (!isSupabaseConfigured) { setError('Account services are temporarily unavailable. Please request a new reset link later.'); return }
+      const passwordCheck = await checkPasswordCompromised(password)
+      const passwordSecurityError = passwordSecurityMessage(passwordCheck)
+      if (passwordSecurityError) {
+        setError(passwordSecurityError)
+        return
+      }
 
-    const passwordCheck = await checkPasswordCompromised(password)
-    const passwordSecurityError = passwordSecurityMessage(passwordCheck)
-    if (passwordSecurityError) {
-      setError(passwordSecurityError)
-      setLoading(false)
-      return
-    }
-
-    const { error } = await supabase.auth.updateUser({
-      password,
-    })
-
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-    } else {
+      const { error: updateError } = await supabase.auth.updateUser({ password })
+      if (updateError) {
+        setError(updateError.message || 'We could not update your password. Please try again.')
+        return
+      }
       setSuccess(true)
+    } catch (err) {
+      console.error('Password update failed:', err)
+      setError(err instanceof Error && err.message
+        ? err.message
+        : 'We could not update your password. Check your connection and try again.')
+    } finally {
       setLoading(false)
     }
   }
