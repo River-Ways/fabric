@@ -4,7 +4,7 @@
     "views": 6,
     "functions": 647,
     "buckets": 10,
-    "edge_functions": 38
+    "edge_functions": 39
   },
   "objects": [
     {
@@ -13648,7 +13648,8 @@
     "transcribe-meeting",
     "webauthn",
     "platform-lead-capture",
-    "auth-rate-limit"
+    "auth-rate-limit",
+    "platform-pager"
   ],
   "frontend": {
     "tables": [
