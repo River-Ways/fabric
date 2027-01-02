@@ -11,17 +11,23 @@ export default function PlatformLeadsPanel() {
   async function load() {
     setLoading(true)
     setError('')
-    const { data, error: rpcError } = await supabase.rpc('riverways_list_platform_leads')
-    if (rpcError) {
-      setError('Unable to load website leads. Please try again.')
+    try {
+      const { data, error: rpcError } = await supabase.rpc('riverways_list_platform_leads')
+      if (rpcError) {
+        setError('Unable to load website leads. Please try again.')
+        setLeads(null)
+      } else if (!data?.authorized) {
+        setError('You are not authorized to view website leads.')
+        setLeads(null)
+      } else {
+        setLeads((data.leads ?? []) as Lead[])
+      }
+    } catch {
+      setError('Unable to load website leads. Check your connection and try again.')
       setLeads(null)
-    } else if (!data?.authorized) {
-      setError('You are not authorized to view website leads.')
-      setLeads(null)
-    } else {
-      setLeads((data.leads ?? []) as Lead[])
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   useEffect(() => { void load() }, [])
