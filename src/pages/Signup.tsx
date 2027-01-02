@@ -90,30 +90,47 @@ export default function Signup() {
   }
 
   const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault(); setConfirmTouched(true); if (!validatePassword()) return
-    setLoading(true); setError(null)
-    const { data: authData, error: signUpError } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: {
-          full_name: fullName,
-          business_name: businessName,
-          industry,
-          team_size: preSignupContext?.teamSize ?? null,
-          first_win: preSignupContext?.firstWin ?? null,
-          pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
+    e.preventDefault()
+    setConfirmTouched(true)
+    if (!validatePassword()) return
+    if (loading) return
+
+    setLoading(true)
+    setError(null)
+    try {
+      const { data: authData, error: signUpError } = await supabase.auth.signUp({
+        email: email.trim().toLowerCase(),
+        password,
+        options: {
+          data: {
+            full_name: fullName.trim(),
+            business_name: businessName.trim(),
+            industry,
+            team_size: preSignupContext?.teamSize ?? null,
+            first_win: preSignupContext?.firstWin ?? null,
+            pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
+          },
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
-    })
-    if (signUpError) {
-      const message = signUpError.message || 'Could not create the account. Please try again.'
-      setError(message); setLoading(false); return
+      })
+      if (signUpError) {
+        setError(signUpError.message || 'Could not create the account. Please try again.')
+        return
+      }
+      try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
+      if (!authData.session) {
+        setStep('success')
+        return
+      }
+      await createBusiness()
+    } catch (err) {
+      console.error('Signup failed:', err)
+      setError(err instanceof Error && err.message
+        ? err.message
+        : 'We could not complete signup. Check your connection and try again.')
+    } finally {
+      setLoading(false)
     }
-    try { window.localStorage.removeItem('avenize_pre_signup') } catch { /* best effort */ }
-    if (!authData.session) { setStep('success'); setLoading(false); return }
-    await createBusiness()
   }
 
   const createBusiness = async () => {
