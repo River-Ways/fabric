@@ -1,7 +1,7 @@
 import { AvenizeMark } from '../components/AvenizeMark'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { checkPasswordCompromised, passwordSecurityMessage } from '../lib/passwordSecurity'
 
 export default function UpdatePassword() {
@@ -50,6 +50,7 @@ export default function UpdatePassword() {
     setLoading(true)
     setError(null)
     try {
+      if (!isSupabaseConfigured) { setError('Account services are temporarily unavailable. Please request a new reset link later.'); return }
       const passwordCheck = await checkPasswordCompromised(password)
       const passwordSecurityError = passwordSecurityMessage(passwordCheck)
       if (passwordSecurityError) {
