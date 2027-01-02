@@ -123,7 +123,7 @@ def _live_converged() -> tuple[bool, str]:
     }
     try:
         proc = subprocess.run(  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args -- fixed interpreter and fixed script path; no shell or user-controlled argv.
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
+            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args -- fixed interpreter and fixed repository script path; no shell or user-controlled argv
             capture_output=True,
             text=True,
             timeout=300,
