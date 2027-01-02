@@ -146,7 +146,7 @@ const contactSource = contact ?? contactPage
 if (!contactSource) add(1, 'lead-form', 'NOT TESTED', 'Contact form source not found')
 else if (!/<form\b/.test(contactSource) || !/onSubmit/.test(contactSource)) {
   add(1, 'lead-form', 'FAIL', 'contact form does not expose a form submit handler')
-} else if (!/supabase\.(rpc|from)\s*\(/.test(contactSource)) {
+} else if (!/supabase\.(rpc|from|functions\.invoke)\s*\(/.test(contactSource)) {
   add(1, 'lead-form', 'NOT TESTED', 'form handler does not visibly call Supabase; inspect delegated submit component')
 } else add(1, 'lead-form', 'PASS', 'form and Supabase submission path found; production delivery still requires witnessed evidence')
 const leadCaptureFunction = file('supabase/functions/platform-lead-capture/index.ts')
