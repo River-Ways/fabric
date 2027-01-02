@@ -1,10 +1,10 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 544,
     "views": 6,
-    "functions": 644,
+    "functions": 647,
     "buckets": 10,
-    "edge_functions": 36
+    "edge_functions": 38
   },
   "objects": [
     {
@@ -11589,6 +11589,47 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "platform_leads",
+      "defined_in": "20270102160000_platform_lead_capture.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "function",
+      "name": "consume_platform_lead_rate_limit",
+      "defined_in": "20270102160000_platform_lead_capture.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_identifier text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "submit_platform_lead",
+      "defined_in": "20270102160000_platform_lead_capture.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_request_id uuid, p_name text, p_email text, p_message text, p_source text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "riverways_list_platform_leads",
+      "defined_in": "20270102160000_platform_lead_capture.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        ""
+      ]
     }
   ],
   "functions": {
@@ -13550,6 +13591,15 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
+    ],
+    "consume_platform_lead_rate_limit": [
+      "p_identifier text"
+    ],
+    "submit_platform_lead": [
+      "p_request_id uuid, p_name text, p_email text, p_message text, p_source text"
+    ],
+    "riverways_list_platform_leads": [
+      ""
     ]
   },
   "edge_functions": [
@@ -13588,7 +13638,9 @@
     "subscription-checkout",
     "subscription-management",
     "transcribe-meeting",
-    "webauthn"
+    "webauthn",
+    "platform-lead-capture",
+    "auth-rate-limit"
   ],
   "frontend": {
     "tables": [
@@ -14116,7 +14168,8 @@
       "update_platform_threshold",
       "update_user_engagement",
       "upsert_organization_retention_policy",
-      "upsert_platform_oncall"
+      "upsert_platform_oncall",
+      "riverways_list_platform_leads"
     ],
     "buckets": [
       "avatars",
