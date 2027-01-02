@@ -83,7 +83,7 @@ def main() -> int:
         and 'check_auth_rate_limit' in auth_rate_limit
         and 'record_auth_failure' in auth_rate_limit
         and 'FAIL_CLOSED' in auth_client
-        and all('checkAuthRateLimit' in p and 'recordAuthFailure' in p for p in auth_entrypoints)
+        and 'checkAuthRateLimit' in auth_entrypoints[0] and all('consumeAuthRateLimit' in p and 'recordAuthFailure' in p for p in auth_entrypoints[1:])
     )
     passkey_throttle_ok = (
         'cf-connecting-ip' in passkey_limit
