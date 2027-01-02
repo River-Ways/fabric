@@ -1,0 +1,14 @@
+{
+  "work_item": "pr-648",
+  "related_issues": [643, 626, 808, 770, 656, 964, 1184],
+  "run_id": "automation-b-20270102T0631Z",
+  "claimed_at": "2027-01-02T06:33:00Z",
+  "status": "in_progress",
+  "mode": "DEDUP_VERIFY",
+  "target_pr": 648,
+  "pr_head_before": "2c037852812434d5ae40354c820456a60d899723",
+  "branch": "openhands/hermetic-convergence-guards",
+  "base": "main",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "note": "Queue rank 1 from .artifacts/engineering-queue.json (generated 2027-01-02T06:14Z). PR 648 already implements the hermetic-fixture fix; per the dedup rule this run re-verifies it and does not open a competing fix. Issue 614 / PR 617 claim is already completed and was re-verified on 2027-01-01; it is not reopened here."
+}
